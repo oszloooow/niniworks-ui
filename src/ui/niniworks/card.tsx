@@ -82,10 +82,14 @@ export function StatCard({
         )}
       </div>
       <div className="min-w-0">
-        <p className="text-xl font-bold tracking-tight tabular-nums text-ink xl:text-2xl">
+        <p className="whitespace-nowrap text-[clamp(1.1rem,1.4vw,1.35rem)] font-bold leading-tight tracking-tight tabular-nums text-ink">
           {value}
         </p>
-        {hint && <p className="mt-1 text-xs text-ink-subtle">{hint}</p>}
+        {hint && (
+          <p className="mt-1 truncate text-xs text-ink-subtle" title={typeof hint === "string" ? hint : undefined}>
+            {hint}
+          </p>
+        )}
       </div>
     </Card>
   );

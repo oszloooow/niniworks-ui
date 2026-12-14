@@ -99,7 +99,10 @@ export default function HomePage() {
             actions={<Badge tone="accent">Registry v0.1.0</Badge>}
           />
           <div className="flex flex-col gap-3 rounded-control border border-line bg-canvas p-3.5 sm:flex-row sm:items-center sm:justify-between">
-            <code className="min-w-0 break-all font-mono text-xs text-ink">
+            <code
+              title={INSTALL_CMD}
+              className="min-w-0 truncate font-mono text-xs text-ink"
+            >
               {INSTALL_CMD}
             </code>
             <Button

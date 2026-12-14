@@ -68,7 +68,9 @@ const COLUMNS: ColumnDef<OrderRow>[] = [
     align: "right",
     accessor: (r) => r.total,
     cell: (r) => (
-      <span className="font-semibold tabular-nums">{formatRupiah(r.total)}</span>
+      <span className="whitespace-nowrap font-semibold tabular-nums">
+        {formatRupiah(r.total)}
+      </span>
     ),
   },
   {
@@ -119,7 +121,7 @@ export default function DataPage() {
         rows={SAMPLE_ROWS}
         columns={COLUMNS}
         rowKey={(r) => r.id}
-        searchPlaceholder="Cari nomor nota, kategori, peran, atau status..."
+        searchPlaceholder="Cari nota, kategori, status..."
         defaultPageSize={10}
       />
     </DemoShell>
