@@ -31,7 +31,7 @@ export default function LoginDemoPage() {
         <div className="mb-6 flex flex-col items-center text-center">
           <div className="mb-3 flex h-12 w-12 items-center justify-center rounded-card bg-accent-soft">
             <img
-              src="/brand/niniworks-logo.png"
+              src="/brand/niniworks-logo-orange.png"
               alt="Niniworks"
               className="h-6 w-auto"
             />

@@ -69,6 +69,7 @@ export function DemoShell({ children }: { children: ReactNode }) {
     <AppShell
       appName="Niniworks UI"
       appSubtitle="Template & Registry"
+      logoSrc="/brand/niniworks-logo-orange.png"
       navItems={NAV_ITEMS}
       topRight={
         <div
