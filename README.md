@@ -1,36 +1,44 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Niniworks UI
 
-## Getting Started
+Bahasa visual dan registry komponen bergaya shadcn untuk aplikasi bisnis Niniworks (`template.niniworks.com`).
 
-First, run the development server:
+## Karakter Utama
+- **Tipografi:** Plus Jakarta Sans + `tabular-nums` untuk nominal Rupiah dan tabel.
+- **Warna 2 Lapis:** Aksen default oranye Niniworks (`#ff6a00`, tombol `#c2410c` demi kontras ≥ 4,5:1), bisa diganti per klien cukup dengan 1 variabel CSS (`--nw-accent`).
+- **Responsif Tanpa Scroll Horizontal:**
+  - Desktop: sidebar kiri 264px yang bisa di-collapse ke rail 76px (tersimpan di cookie).
+  - Tablet: rail ikon 76px dengan panel penuh sementara.
+  - HP: bottom bar 4 menu utama + drawer "Lainnya", dan tabel otomatis berubah jadi kartu + accordion Detail.
+- **Mandiri (Beli Putus):** Komponen disalin langsung ke folder `src/ui/niniworks/` di proyek app klien.
 
+## Cara Pasang ke App Next.js (Tailwind v4)
+
+Pasang semua komponen sekaligus:
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+npx shadcn@latest add https://template.niniworks.com/r/niniworks-all.json
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Atau pasang per bagian:
+```bash
+npx shadcn@latest add https://template.niniworks.com/r/niniworks-base.json
+npx shadcn@latest add https://template.niniworks.com/r/app-shell.json
+npx shadcn@latest add https://template.niniworks.com/r/data-table.json
+npx shadcn@latest add https://template.niniworks.com/r/form-kit.json
+npx shadcn@latest add https://template.niniworks.com/r/feedback.json
+```
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+Lalu di `src/app/globals.css`:
+```css
+@import "tailwindcss";
+@import "../ui/niniworks/tokens.css";
+```
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+Dan di `src/app/layout.tsx`, pasang `jakarta.variable` dari `@/ui/niniworks/fonts` pada tag `<html>`.
 
-## Learn More
-
-To learn more about Next.js, take a look at the following resources:
-
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+## Pengembangan Lokal
+```bash
+npm install
+npm run registry:build   # membangun public/r/*.json
+npm test                 # Vitest
+npm run build            # static export ke out/ (Cloudflare Pages)
+```

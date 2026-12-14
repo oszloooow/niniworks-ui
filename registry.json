@@ -1,0 +1,112 @@
+{
+  "$schema": "https://ui.shadcn.com/schema/registry.json",
+  "name": "niniworks-ui",
+  "homepage": "https://template.niniworks.com",
+  "items": [
+    {
+      "name": "niniworks-base",
+      "type": "registry:block",
+      "title": "Niniworks Base Design System",
+      "description": "Token CSS Tailwind v4 (Plus Jakarta Sans, aksen oranye yang bisa diganti 1 variabel), helper format ID, tombol, badge, kartu, accordion, tabs, dan BrandFooter.",
+      "dependencies": ["lucide-react"],
+      "files": [
+        { "path": "src/ui/niniworks/tokens.css", "type": "registry:file", "target": "src/ui/niniworks/tokens.css" },
+        { "path": "src/ui/niniworks/fonts.ts", "type": "registry:file", "target": "src/ui/niniworks/fonts.ts" },
+        { "path": "src/ui/niniworks/cn.ts", "type": "registry:file", "target": "src/ui/niniworks/cn.ts" },
+        { "path": "src/ui/niniworks/format.ts", "type": "registry:file", "target": "src/ui/niniworks/format.ts" },
+        { "path": "src/ui/niniworks/button.tsx", "type": "registry:file", "target": "src/ui/niniworks/button.tsx" },
+        { "path": "src/ui/niniworks/badge.tsx", "type": "registry:file", "target": "src/ui/niniworks/badge.tsx" },
+        { "path": "src/ui/niniworks/card.tsx", "type": "registry:file", "target": "src/ui/niniworks/card.tsx" },
+        { "path": "src/ui/niniworks/states.tsx", "type": "registry:file", "target": "src/ui/niniworks/states.tsx" },
+        { "path": "src/ui/niniworks/accordion.tsx", "type": "registry:file", "target": "src/ui/niniworks/accordion.tsx" },
+        { "path": "src/ui/niniworks/tabs.tsx", "type": "registry:file", "target": "src/ui/niniworks/tabs.tsx" },
+        { "path": "src/ui/niniworks/brand-footer.tsx", "type": "registry:file", "target": "src/ui/niniworks/brand-footer.tsx" }
+      ]
+    },
+    {
+      "name": "app-shell",
+      "type": "registry:block",
+      "title": "Niniworks AppShell",
+      "description": "Sidebar kiri yang bisa di-collapse (desktop & tablet) + bottom bar 4 menu utama + drawer Lainnya di HP.",
+      "dependencies": ["lucide-react"],
+      "registryDependencies": [
+        "https://template.niniworks.com/r/niniworks-base.json",
+        "https://template.niniworks.com/r/feedback.json"
+      ],
+      "files": [
+        { "path": "src/ui/niniworks/app-shell.tsx", "type": "registry:file", "target": "src/ui/niniworks/app-shell.tsx" }
+      ]
+    },
+    {
+      "name": "data-table",
+      "type": "registry:block",
+      "title": "Niniworks DataTable",
+      "description": "Tabel responsif tanpa scroll horizontal: otomatis jadi kartu + accordion Detail di HP, lengkap dengan multi-field search, sorting, pagination, dan opsi kepadatan nyaman/rapat.",
+      "dependencies": ["lucide-react"],
+      "registryDependencies": [
+        "https://template.niniworks.com/r/niniworks-base.json",
+        "https://template.niniworks.com/r/form-kit.json"
+      ],
+      "files": [
+        { "path": "src/ui/niniworks/table-logic.ts", "type": "registry:file", "target": "src/ui/niniworks/table-logic.ts" },
+        { "path": "src/ui/niniworks/data-table.tsx", "type": "registry:file", "target": "src/ui/niniworks/data-table.tsx" }
+      ]
+    },
+    {
+      "name": "form-kit",
+      "type": "registry:block",
+      "title": "Niniworks FormKit",
+      "description": "Input, Select, Textarea, MoneyInput Rupiah, SearchInput, Checkbox, Switch, FormGrid, FormSection collapsible, dan sticky FormActions.",
+      "dependencies": ["lucide-react"],
+      "registryDependencies": [
+        "https://template.niniworks.com/r/niniworks-base.json"
+      ],
+      "files": [
+        { "path": "src/ui/niniworks/form.tsx", "type": "registry:file", "target": "src/ui/niniworks/form.tsx" },
+        { "path": "src/ui/niniworks/form-kit.tsx", "type": "registry:file", "target": "src/ui/niniworks/form-kit.tsx" }
+      ]
+    },
+    {
+      "name": "feedback",
+      "type": "registry:block",
+      "title": "Niniworks Modal, Drawer & Toast",
+      "description": "Modal responsif (jadi bottom sheet di HP), Drawer geser, dan ToastProvider.",
+      "dependencies": ["lucide-react"],
+      "registryDependencies": [
+        "https://template.niniworks.com/r/niniworks-base.json"
+      ],
+      "files": [
+        { "path": "src/ui/niniworks/overlay.tsx", "type": "registry:file", "target": "src/ui/niniworks/overlay.tsx" },
+        { "path": "src/ui/niniworks/toast.tsx", "type": "registry:file", "target": "src/ui/niniworks/toast.tsx" }
+      ]
+    },
+    {
+      "name": "niniworks-all",
+      "type": "registry:block",
+      "title": "Niniworks Complete UI Kit",
+      "description": "Seluruh komponen, token, AppShell, DataTable, FormKit, dan Feedback Niniworks dalam satu perintah.",
+      "dependencies": ["lucide-react"],
+      "files": [
+        { "path": "src/ui/niniworks/tokens.css", "type": "registry:file", "target": "src/ui/niniworks/tokens.css" },
+        { "path": "src/ui/niniworks/fonts.ts", "type": "registry:file", "target": "src/ui/niniworks/fonts.ts" },
+        { "path": "src/ui/niniworks/cn.ts", "type": "registry:file", "target": "src/ui/niniworks/cn.ts" },
+        { "path": "src/ui/niniworks/format.ts", "type": "registry:file", "target": "src/ui/niniworks/format.ts" },
+        { "path": "src/ui/niniworks/table-logic.ts", "type": "registry:file", "target": "src/ui/niniworks/table-logic.ts" },
+        { "path": "src/ui/niniworks/button.tsx", "type": "registry:file", "target": "src/ui/niniworks/button.tsx" },
+        { "path": "src/ui/niniworks/badge.tsx", "type": "registry:file", "target": "src/ui/niniworks/badge.tsx" },
+        { "path": "src/ui/niniworks/card.tsx", "type": "registry:file", "target": "src/ui/niniworks/card.tsx" },
+        { "path": "src/ui/niniworks/states.tsx", "type": "registry:file", "target": "src/ui/niniworks/states.tsx" },
+        { "path": "src/ui/niniworks/accordion.tsx", "type": "registry:file", "target": "src/ui/niniworks/accordion.tsx" },
+        { "path": "src/ui/niniworks/tabs.tsx", "type": "registry:file", "target": "src/ui/niniworks/tabs.tsx" },
+        { "path": "src/ui/niniworks/form.tsx", "type": "registry:file", "target": "src/ui/niniworks/form.tsx" },
+        { "path": "src/ui/niniworks/form-kit.tsx", "type": "registry:file", "target": "src/ui/niniworks/form-kit.tsx" },
+        { "path": "src/ui/niniworks/overlay.tsx", "type": "registry:file", "target": "src/ui/niniworks/overlay.tsx" },
+        { "path": "src/ui/niniworks/toast.tsx", "type": "registry:file", "target": "src/ui/niniworks/toast.tsx" },
+        { "path": "src/ui/niniworks/brand-footer.tsx", "type": "registry:file", "target": "src/ui/niniworks/brand-footer.tsx" },
+        { "path": "src/ui/niniworks/app-shell.tsx", "type": "registry:file", "target": "src/ui/niniworks/app-shell.tsx" },
+        { "path": "src/ui/niniworks/data-table.tsx", "type": "registry:file", "target": "src/ui/niniworks/data-table.tsx" },
+        { "path": "src/ui/niniworks/index.ts", "type": "registry:file", "target": "src/ui/niniworks/index.ts" }
+      ]
+    }
+  ]
+}

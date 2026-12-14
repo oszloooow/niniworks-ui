@@ -1,69 +1,138 @@
-import Image from "next/image";
+"use client";
 
-export default function Home() {
+import Link from "next/link";
+import {
+  Check,
+  Copy,
+  Package,
+  ReceiptText,
+  TrendingUp,
+  Users,
+} from "lucide-react";
+import { useState } from "react";
+import { DemoShell } from "@/components/DemoShell";
+import {
+  Badge,
+  Button,
+  buttonClass,
+  Card,
+  CardHeader,
+  PageHeader,
+  StatCard,
+  formatRupiah,
+  useToast,
+} from "@/ui/niniworks";
+
+const INSTALL_CMD =
+  "npx shadcn@latest add https://template.niniworks.com/r/niniworks-base.json";
+
+export default function HomePage() {
+  const { toast } = useToast();
+  const [copied, setCopied] = useState(false);
+
+  async function copyInstall() {
+    try {
+      await navigator.clipboard.writeText(INSTALL_CMD);
+      setCopied(true);
+      toast({ title: "Perintah disalin", description: "Siap ditempel di terminal app baru." });
+      setTimeout(() => setCopied(false), 2000);
+    } catch {
+      toast({ title: "Gagal menyalin", tone: "warning" });
+    }
+  }
+
   return (
-    <div className="flex flex-col flex-1 items-center justify-center bg-zinc-50 font-sans dark:bg-black">
-      <main className="flex flex-1 w-full max-w-3xl flex-col items-center justify-between py-32 px-16 bg-white dark:bg-black sm:items-start">
-        <Image
-          className="dark:invert h-5 w-[100px]"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
+    <DemoShell>
+      <PageHeader
+        title="Beranda Operasional"
+        description="Contoh tampilan ringkasan harian memakai bahasa visual Niniworks: Plus Jakarta Sans, lembut & lega, tanpa scroll horizontal di HP, tablet, maupun desktop."
+        actions={
+          <>
+            <Link href="/form" className={buttonClass("primary")}>
+              Catat Transaksi
+            </Link>
+            <Link href="/data" className={buttonClass("secondary")}>
+              Lihat Tabel
+            </Link>
+          </>
+        }
+      />
+
+      {/* Ringkasan Angka */}
+      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        <StatCard
+          label="Penjualan Hari Ini"
+          value={formatRupiah(18450000)}
+          hint="+12% dibanding kemarin"
+          tone="accent"
+          icon={<TrendingUp />}
         />
-        <div className="flex flex-col items-center gap-6 text-center sm:items-start sm:text-left">
-          <h1 className="max-w-xs text-3xl font-semibold leading-10 tracking-tight text-black dark:text-zinc-50">
-            To get started, edit the{" "}
-            <code className="rounded bg-black/[.06] px-1.5 py-0.5 font-mono text-[0.9em] dark:bg-white/[.08]">
-              page.tsx
-            </code>{" "}
-            file.
-          </h1>
-          <p className="max-w-md text-lg leading-8 text-zinc-600 dark:text-zinc-400">
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
+        <StatCard
+          label="Nota Selesai"
+          value="42"
+          hint="36 lunas · 6 tempo"
+          tone="success"
+          icon={<ReceiptText />}
+        />
+        <StatCard
+          label="Stok Menipis"
+          value="7 item"
+          hint="Perlu order ke supplier"
+          tone="warning"
+          icon={<Package />}
+        />
+        <StatCard
+          label="Staf Bertugas"
+          value="6 peran"
+          hint="Kasir, Gudang, Kurir"
+          tone="info"
+          icon={<Users />}
+        />
+      </div>
+
+      {/* Cara Pasang Registry */}
+      <div className="mt-6 grid gap-6 lg:grid-cols-5">
+        <Card className="lg:col-span-3">
+          <CardHeader
+            title="Pasang ke App Baru (1 Perintah)"
+            description="Komponen disalin langsung ke folder proyek app, sehingga klien beli putus 100% mandiri tanpa ketergantungan paket privat."
+            actions={<Badge tone="accent">Registry v0.1.0</Badge>}
+          />
+          <div className="flex flex-col gap-3 rounded-control border border-line bg-canvas p-3.5 sm:flex-row sm:items-center sm:justify-between">
+            <code className="min-w-0 break-all font-mono text-xs text-ink">
+              {INSTALL_CMD}
+            </code>
+            <Button
+              size="sm"
+              variant="secondary"
+              onClick={copyInstall}
+              leftIcon={copied ? <Check className="h-4 w-4 text-success" /> : <Copy className="h-4 w-4" />}
+              className="shrink-0"
             >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Learning
-            </a>{" "}
-            center.
-          </p>
-        </div>
-        <div className="flex flex-col gap-4 text-base font-medium sm:flex-row">
-          <a
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground px-5 text-background transition-colors hover:bg-[#383838] dark:hover:bg-[#ccc] md:w-[158px]"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className="dark:invert h-[14px] w-4"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={14}
-            />
-            Deploy Now
-          </a>
-          <a
-            className="flex h-12 w-full items-center justify-center rounded-full border border-solid border-black/[.08] px-5 transition-colors hover:border-transparent hover:bg-black/[.04] dark:border-white/[.145] dark:hover:bg-[#1a1a1a] md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Documentation
-          </a>
-        </div>
-      </main>
-    </div>
+              {copied ? "Tersalin" : "Salin"}
+            </Button>
+          </div>
+          <div className="mt-4 flex flex-wrap gap-2 text-xs text-ink-muted">
+            <Badge tone="neutral">niniworks-base</Badge>
+            <Badge tone="neutral">app-shell</Badge>
+            <Badge tone="neutral">data-table</Badge>
+            <Badge tone="neutral">form-kit</Badge>
+            <Badge tone="neutral">feedback</Badge>
+          </div>
+        </Card>
+
+        <Card className="lg:col-span-2">
+          <CardHeader
+            title="Ganti Aksen Per Klien"
+            description="Coba klik bulatan warna di pojok kanan atas untuk melihat semua tombol, fokus, dan menu aktif berubah serentak."
+          />
+          <pre className="overflow-x-hidden whitespace-pre-wrap break-words rounded-control border border-line bg-canvas p-3.5 font-mono text-xs text-ink">
+{`:root {
+  --nw-accent: #059669; /* cukup 1 variabel */
+}`}
+          </pre>
+        </Card>
+      </div>
+    </DemoShell>
   );
 }
