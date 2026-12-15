@@ -24,10 +24,14 @@ function Dialog({
   label,
   className,
   children,
+  locked,
+  describedBy,
 }: {
   open: boolean;
   onClose: () => void;
   place: Placement;
+  locked?: boolean;
+  describedBy?: string;
   label: string;
   className?: string;
   children: ReactNode;
@@ -45,12 +49,17 @@ function Dialog({
     <dialog
       ref={ref}
       aria-label={label}
+      aria-describedby={describedBy}
       onCancel={(e) => {
         e.preventDefault();
         onClose();
       }}
-      onClose={() => {
-        if (open) onClose();
+      // Back Android (cancel dua kali) atau close() menutup tanpa bisa ditolak.
+      // Kalau sedang terkunci, buka lagi supaya cocok dengan `open` di pemanggil.
+      onClose={(e) => {
+        if (!open) return;
+        if (locked) e.currentTarget.showModal();
+        else onClose();
       }}
       onClick={(e) => {
         if (e.target === e.currentTarget) onClose();
@@ -89,17 +98,28 @@ export function Modal({
   footer,
   children,
   closeDisabled,
+  describedBy,
 }: {
   open: boolean;
   onClose: () => void;
   title: string;
+  /** Kunci dialog: tombol Tutup mati dan penutupan paksa dibatalkan. */
   closeDisabled?: boolean;
+  /** id elemen yang menjelaskan isi dialog, untuk pembaca layar. */
+  describedBy?: string;
   description?: string;
   footer?: ReactNode;
   children?: ReactNode;
 }) {
   return (
-    <Dialog open={open} onClose={onClose} place="center" label={title}>
+    <Dialog
+      open={open}
+      onClose={onClose}
+      place="center"
+      label={title}
+      locked={closeDisabled}
+      describedBy={describedBy}
+    >
       <div className="p-5 sm:p-6">
         <div className="mb-4 flex items-start justify-between gap-3">
           <div className="min-w-0">

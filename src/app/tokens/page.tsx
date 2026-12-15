@@ -32,7 +32,7 @@ export default function TokensPage() {
   async function remove() {
     await new Promise((done) => setTimeout(done, 1500));
     setAttempts((n) => n + 1);
-    if (attempts === 0) throw new Error("contoh gagal");
+    if (attempts === 0) throw new Error("Koneksi ke server terputus. Coba lagi.");
   }
 
   return (

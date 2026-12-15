@@ -19,3 +19,17 @@ export function groupNav(items: NavItem[]): { label: string | null; items: NavIt
   }
   return [...groups].map(([label, list]) => ({ label, items: list }));
 }
+
+export function isRouteActive(pathname: string, href: string): boolean {
+  const cleanPath = pathname.replace(/\/+$/, "") || "/";
+  const cleanHref = href.replace(/\/+$/, "") || "/";
+  if (cleanHref === "/") return cleanPath === "/";
+  return cleanPath === cleanHref || cleanPath.startsWith(`${cleanHref}/`);
+}
+
+/** Menu untuk halaman ini: href cocok yang paling panjang. */
+export function matchNav(items: NavItem[], pathname: string): NavItem | undefined {
+  return items
+    .filter((item) => isRouteActive(pathname, item.href))
+    .sort((a, b) => b.href.replace(/\/+$/, "").length - a.href.replace(/\/+$/, "").length)[0];
+}

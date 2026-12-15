@@ -2,7 +2,7 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { AppShell, type NavItem } from "../src/ui/niniworks/app-shell";
-import { groupNav, visibleNav } from "../src/ui/niniworks/nav-logic";
+import { groupNav, matchNav, visibleNav } from "../src/ui/niniworks/nav-logic";
 import { ErrorState } from "../src/ui/niniworks/states";
 
 const items = [
@@ -19,6 +19,21 @@ describe("nav-logic", () => {
 
   it("mengelompokkan sesuai urutan kemunculan; tanpa grup berlabel null", () => {
     expect(groupNav(items).map((g) => [g.label, g.items.length])).toEqual([["Ops", 2], [null, 1]]);
+  });
+});
+
+describe("matchNav", () => {
+  const nav = [
+    { key: "home", href: "/" },
+    { key: "data", href: "/data/" },
+    { key: "arsip", href: "/data/arsip" },
+  ] as NavItem[];
+
+  it("memilih href cocok yang terpanjang, apa pun urutannya", () => {
+    expect(matchNav(nav, "/data/arsip/2025/")?.key).toBe("arsip");
+    expect(matchNav(nav, "/data/lain")?.key).toBe("data");
+    expect(matchNav(nav, "/")?.key).toBe("home");
+    expect(matchNav(nav, "/database")).toBeUndefined();
   });
 });
 

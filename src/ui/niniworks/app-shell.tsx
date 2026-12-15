@@ -12,7 +12,7 @@ import {
 import { cn } from "./cn";
 import { Drawer } from "./overlay";
 import { BrandFooter } from "./brand-footer";
-import { groupNav, visibleNav } from "./nav-logic";
+import { groupNav, isRouteActive, matchNav, visibleNav } from "./nav-logic";
 import {
   AccountMenu,
   CountBadge,
@@ -48,11 +48,9 @@ function writeCollapsedCookie(collapsed: boolean) {
   document.cookie = `${COOKIE_NAME}=${collapsed ? "1" : "0"}; path=/; max-age=31536000; SameSite=Lax`;
 }
 
-function isRouteActive(pathname: string, href: string): boolean {
-  const cleanPath = pathname.replace(/\/+$/, "") || "/";
-  const cleanHref = href.replace(/\/+$/, "") || "/";
-  if (cleanHref === "/") return cleanPath === "/";
-  return cleanPath === cleanHref || cleanPath.startsWith(`${cleanHref}/`);
+/** Nama link ber-badge: label lalu angka, juga saat labelnya tidak tampil. */
+function linkName(item: NavItem): string | undefined {
+  return item.badge ? `${item.label} ${item.badge}` : undefined;
 }
 
 /**
@@ -107,7 +105,7 @@ export function AppShell({
 
   const items = visibleNav(navItems, can);
   const groups = groupNav(items);
-  const title = pageTitle ?? items.find((i) => isRouteActive(pathname, i.href))?.label;
+  const title = pageTitle ?? matchNav(items, pathname)?.label;
   const primaryMobile = items.filter((i) => i.primary).slice(0, 4);
   const bottomItems =
     primaryMobile.length > 0 ? primaryMobile : items.slice(0, 4);
@@ -251,6 +249,7 @@ export function AppShell({
                     key={item.key}
                     href={item.href}
                     title={item.label}
+                    aria-label={linkName(item)}
                     aria-current={active ? "page" : undefined}
                     className={cn(
                       "nw-menu flex min-h-11 items-center gap-3 px-3 text-sm font-semibold transition-colors",
@@ -348,6 +347,7 @@ export function AppShell({
               <Link
                 key={item.key}
                 href={item.href}
+                aria-label={linkName(item)}
                 aria-current={active ? "page" : undefined}
                 className={cn(
                   "nw-menu mb-1 mt-0.5 flex min-h-[52px] flex-col items-center justify-center gap-1 px-1 text-[11px] font-bold transition-colors",

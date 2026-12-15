@@ -1,12 +1,13 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { Button } from "./button";
 import { Modal } from "./overlay";
 
 /**
  * Konfirmasi untuk hapus atau void, menyebut nama datanya. Selama `onConfirm` berjalan
- * dialog terkunci. Berhasil: `onClose` dipanggil. Gagal (lempar error): tetap terbuka.
+ * dialog terkunci. Berhasil: `onClose` dipanggil. Gagal (lempar error): tetap terbuka
+ * dan `message` error itu ditampilkan, jadi tulis dalam bahasa pengguna.
  */
 export function ConfirmDialog({
   open,
@@ -25,7 +26,10 @@ export function ConfirmDialog({
 }) {
   const running = useRef(false);
   const [busy, setBusy] = useState(false);
-  const [failed, setFailed] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const itemId = useId();
+  // Ditutup dari mana pun: pesan gagal tidak ikut ke pembukaan berikutnya.
+  if (!open && error !== null) setError(null);
 
   // Escape ditahan di keydown: kalau hanya ditolak di "cancel", Escape kedua tetap menutup.
   useEffect(() => {
@@ -37,7 +41,6 @@ export function ConfirmDialog({
 
   function close() {
     if (running.current) return;
-    setFailed(false);
     onClose();
   }
 
@@ -45,13 +48,13 @@ export function ConfirmDialog({
     if (running.current) return;
     running.current = true;
     setBusy(true);
-    setFailed(false);
+    setError(null);
     let ok = false;
     try {
       await onConfirm();
       ok = true;
-    } catch {
-      setFailed(true);
+    } catch (e) {
+      setError((e instanceof Error && e.message) || "Gagal diproses. Coba lagi.");
     }
     running.current = false;
     setBusy(false);
@@ -64,6 +67,7 @@ export function ConfirmDialog({
       onClose={close}
       closeDisabled={busy}
       title={title}
+      describedBy={itemId}
       footer={
         <>
           <Button variant="secondary" onClick={close} disabled={busy}>
@@ -75,10 +79,12 @@ export function ConfirmDialog({
         </>
       }
     >
-      <p className="break-words text-base font-bold text-ink">{itemName}</p>
-      {failed && (
-        <p role="alert" className="mt-3 font-semibold text-danger">
-          Gagal diproses. Coba lagi.
+      <p id={itemId} className="break-words text-base font-bold text-ink">
+        {itemName}
+      </p>
+      {error && (
+        <p role="alert" className="mt-3 break-words font-semibold text-danger">
+          {error}
         </p>
       )}
     </Modal>

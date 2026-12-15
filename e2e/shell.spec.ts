@@ -58,6 +58,46 @@ test("konfirmasi menyebut nama data, sekali jalan, tidak bisa ditutup saat berja
   await expect(page.getByText("Dihapus 1 kali")).toBeVisible();
 });
 
+test("menu ber-badge tetap bernama label lalu angka: rail, diciutkan, bottom bar", async ({ page }) => {
+  const name = { name: "Tabel Data 3", exact: true };
+  await open(page, "/data/", 768);
+  await expect(page.locator("aside nav").getByRole("link", name)).toBeVisible();
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.getByRole("button", { name: "Ciutkan sidebar" }).click();
+  await expect(page.locator("aside nav").getByRole("link", name)).toBeVisible();
+  await page.setViewportSize({ width: 390, height: 844 });
+  await expect(page.getByRole("navigation", { name: "Navigasi bawah" }).getByRole("link", name)).toBeVisible();
+});
+
+test("konfirmasi yang ditutup paksa saat berjalan terbuka lagi", async ({ page }) => {
+  await open(page, "/tokens/");
+  await page.getByRole("button", { name: "Hapus Data" }).click();
+  const dialog = page.getByRole("dialog", { name: "Hapus barang?" });
+  await expect(dialog).toHaveAccessibleDescription("Semen Portland 50 kg");
+  await dialog.getByRole("button", { name: "Ya, Hapus" }).click();
+  // Sama dengan tombol Back Android atau dialog.close(): browser menutup tanpa bertanya.
+  await page.locator("dialog[open]").evaluate((node: HTMLDialogElement) => node.close());
+  await expect(dialog).toBeVisible();
+  await expect(dialog.getByRole("button", { name: "Ya, Hapus" })).toBeDisabled();
+  await expect(dialog.getByRole("alert")).toContainText("Koneksi ke server terputus");
+  // Sesudah selesai, menutup paksa benar-benar menutup dan bisa dibuka lagi.
+  await page.locator("dialog[open]").evaluate((node: HTMLDialogElement) => node.close());
+  await expect(dialog).toBeHidden();
+  await page.getByRole("button", { name: "Hapus Data" }).click();
+  await expect(dialog).toBeVisible();
+  await expect(dialog.getByRole("alert")).toBeHidden();
+});
+
+test("panel menu tersembunyi walau browser tidak mendukung popover", async ({ page }) => {
+  await open(page, "/data/");
+  const panel = page.locator("header [popover]").first();
+  await panel.evaluate((node) => {
+    node.id = "uji-panel";
+    node.removeAttribute("popover");
+  });
+  await expect(page.locator("#uji-panel")).toBeHidden();
+});
+
 test("daftar gagal bisa dicoba lagi", async ({ page }) => {
   await open(page, "/tokens/");
   await expect(page.getByText("Gagal memuat data")).toBeVisible();

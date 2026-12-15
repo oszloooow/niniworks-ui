@@ -43,7 +43,8 @@ const row =
 
 /*
  * Panel memakai atribut popover bawaan browser: tutup dengan Escape atau klik di luar
- * sudah ditangani. Jangan beri class display, supaya tetap tersembunyi saat tertutup.
+ * sudah ditangani. Tersembunyi secara bawaan dan hanya tampil lewat :popover-open, supaya
+ * browser tanpa dukungan popover tidak menampilkan panelnya terus-menerus.
  */
 function Menu({
   id,
@@ -67,7 +68,7 @@ function Menu({
         ref={panel}
         id={id}
         popover="auto"
-        className="fixed bottom-auto left-auto right-3 top-[3.75rem] m-0 max-h-[70dvh] w-72 max-w-[calc(100vw-1.5rem)] overflow-y-auto rounded-card border-0 bg-surface p-1.5 text-ink shadow-pop md:right-6 md:top-[4.25rem]"
+        className="hidden [&:popover-open]:block fixed bottom-auto left-auto right-3 top-[3.75rem] m-0 max-h-[70dvh] w-72 max-w-[calc(100vw-1.5rem)] overflow-y-auto rounded-card border-0 bg-surface p-1.5 text-ink shadow-pop md:right-6 md:top-[4.25rem]"
       >
         {children}
       </div>
