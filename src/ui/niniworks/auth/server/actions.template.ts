@@ -57,7 +57,8 @@
 import { headers } from "next/headers";
 import type { AuthResult } from "@/ui/niniworks/auth/client";
 import { createAccount, createFlows, setActive } from "@/ui/niniworks/auth/server/flows";
-import { assertCanAssignRole, assertCanDeactivate, type ManagedUser } from "@/ui/niniworks/pages/permissions";
+import { createAdminActions } from "@/ui/niniworks/auth/server/admin-actions";
+import type { ManagedUser } from "@/ui/niniworks/pages/permissions";
 import { auth } from "@/lib/auth";
 
 const flows = createFlows(auth);
@@ -103,32 +104,32 @@ export async function changePassword(current: string, next: string): Promise<Aut
 /** Peringkat peran aplikasi, terendah ke tertinggi. Sesuaikan; peran "admin" harus yang tertinggi. */
 const ROLE_RANK = ["kasir", "admin"] as const;
 
-async function actingAdmin() {
-  const session = await auth.api.getSession({ headers: await headers() });
-  const user = session?.user as { id: string; role?: string; active?: boolean } | undefined;
-  if (!user || user.active === false) throw new Error("Sesi berakhir. Masuk lagi.");
-  return { id: user.id, role: user.role ?? "" };
-}
-
 async function allUsers(): Promise<ManagedUser[]> {
   const c = await auth.$context;
   const rows = (await c.adapter.findMany({ model: "user" })) as { id: string; role?: string; active?: boolean }[];
   return rows.map((u) => ({ id: u.id, role: u.role ?? "", active: u.active !== false }));
 }
 
+// Pelaku: hanya id dari sesi; peran dan status dibaca ulang dari database (cache cookie bisa
+// tertinggal setelah admin diturunkan). Penjelasan batas penonaktifan bersamaan: admin-actions.ts.
+const admin = createAdminActions({
+  sessionUserId: async () => (await auth.api.getSession({ headers: await headers() }))?.user.id ?? null,
+  loadUsers: allUsers,
+  create: (data) => createAccount(auth, data),
+  setActive: (id, active) => setActive(auth, id, active),
+  roleRank: ROLE_RANK,
+});
+
 /** Undang pengguna baru. Hanya admin aktif, dan hanya untuk peran setara atau di bawah perannya. */
 export async function inviteUser(data: { name: string; email?: string; username?: string; role: string }) {
-  const actor = await actingAdmin();
-  if (actor.role !== "admin") throw new Error("Hanya admin aktif yang bisa mengundang pengguna.");
-  assertCanAssignRole(ROLE_RANK, actor.role, data.role);
-  const { inviteUrl } = await createAccount(auth, data);
-  return { inviteUrl };
+  return admin.inviteUser(data);
 }
 
-/** Aktifkan atau nonaktifkan akun. Menonaktifkan: tidak untuk diri sendiri dan admin aktif terakhir. */
+/**
+ * Aktifkan atau nonaktifkan akun. Menonaktifkan: tidak untuk diri sendiri dan admin aktif terakhir.
+ * Batas: antrean dan pemeriksaan ulang hanya berlaku dalam satu proses; untuk banyak proses
+ * pakai transaksi database dengan kunci baris (lihat admin-actions.ts).
+ */
 export async function setAccountActive(userId: string, active: boolean): Promise<void> {
-  const actor = await actingAdmin();
-  if (actor.role !== "admin") throw new Error("Hanya admin aktif yang bisa mengubah status akun.");
-  if (!active) assertCanDeactivate(await allUsers(), actor.id, userId);
-  await setActive(auth, userId, active);
+  return admin.setAccountActive(userId, active);
 }

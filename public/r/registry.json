@@ -207,7 +207,8 @@
       "dependencies": ["better-auth", "drizzle-orm", "zod"],
       "registryDependencies": [
         "https://template.niniworks.com/r/auth.json",
-        "https://template.niniworks.com/r/email.json"
+        "https://template.niniworks.com/r/email.json",
+        "https://template.niniworks.com/r/pages.json"
       ],
       "files": [
         { "path": "src/ui/niniworks/auth/server/auth.ts", "type": "registry:file", "target": "src/ui/niniworks/auth/server/auth.ts" },
@@ -216,6 +217,7 @@
         { "path": "src/ui/niniworks/auth/server/links.ts", "type": "registry:file", "target": "src/ui/niniworks/auth/server/links.ts" },
         { "path": "src/ui/niniworks/auth/server/flows.ts", "type": "registry:file", "target": "src/ui/niniworks/auth/server/flows.ts" },
         { "path": "src/ui/niniworks/auth/server/schema.ts", "type": "registry:file", "target": "src/ui/niniworks/auth/server/schema.ts" },
+        { "path": "src/ui/niniworks/auth/server/admin-actions.ts", "type": "registry:file", "target": "src/ui/niniworks/auth/server/admin-actions.ts" },
         { "path": "src/ui/niniworks/auth/server/actions.template.ts", "type": "registry:file", "target": "src/ui/niniworks/auth/server/actions.template.ts" }
       ]
     }
