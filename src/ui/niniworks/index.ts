@@ -109,3 +109,14 @@ export { ProfileScreen } from "./pages/profile-screen";
 export { SettingsScreen, type BusinessSettings } from "./pages/settings-screen";
 export { AuditScreen, type AuditEntry } from "./pages/audit-screen";
 export { ForbiddenScreen, NotFoundScreen, ErrorScreen } from "./pages/system-screen";
+export {
+  allowedKinds,
+  resolveKind,
+  foldSlices,
+  seriesColor,
+  type ChartKind,
+  type DataShape,
+  type Period,
+} from "./chart/chart-rules";
+export { ChartCard, PeriodPicker, type ChartCardProps } from "./chart/chart-card";
+export { Dashboard, type DashboardChart, type DashboardStat } from "./chart/dashboard";

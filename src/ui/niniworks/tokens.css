@@ -27,6 +27,21 @@
   --nw-ink: #1f1a14;
   --nw-ink-muted: #736a5e;
   --nw-ink-subtle: #736a5e;
+
+  /*
+   * Warna seri grafik: urutan tetap, tidak diputar ulang, maksimal 8 (sisanya "Lainnya").
+   * Lolos uji buta warna (tests/chart-palette.test.ts). Empat warna terang di bawah 3:1
+   * terhadap putih, jadi tiap grafik wajib punya label langsung dan tampilan tabel.
+   */
+  --nw-series-1: #257de0;
+  --nw-series-2: #f47230;
+  --nw-series-3: #00b894;
+  --nw-series-4: #f2a600;
+  --nw-series-5: #ee7fac;
+  --nw-series-6: #008a17;
+  --nw-series-7: #6a4ce2;
+  --nw-series-8: #ec4647;
+  --nw-series-other: #a39a8c;
 }
 
 @theme inline {
@@ -175,7 +190,20 @@
     background-color: var(--nw-tone);
   }
 
+  /* Tepi tanda grafik: celah 2px warna permukaan (pro) atau garis tinta (fun). */
+  :root {
+    --nw-mark-edge: var(--nw-surface);
+    --nw-mark-edge-w: 2px;
+  }
+  .recharts-rectangle,
+  .recharts-sector {
+    stroke: var(--nw-mark-edge);
+    stroke-width: var(--nw-mark-edge-w);
+  }
+
   :root[data-gaya="fun"] {
+    --nw-mark-edge: var(--nw-ink);
+    --nw-mark-edge-w: 1.5px;
     .nw-menu[aria-current="page"],
     .nw-tab[aria-selected="true"] {
       border: 2px solid var(--color-ink);
