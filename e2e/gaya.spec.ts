@@ -12,6 +12,8 @@ const FUN_SHADOW = `${INK} 0px 3px 0px 0px`;
 async function open(page: Page, path: string, gaya: "pro" | "fun") {
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.goto(path);
+  // Tunggu hidrasi (footer baru muncul setelah efek jalan): React menulis ulang atribut <html>.
+  await expect(page.getByText("Developed by Niniworks").first()).toBeAttached();
   // Gaya dibedakan lewat CSS saja: cukup ganti atribut di <html>.
   await page.evaluate((g) => document.documentElement.setAttribute("data-gaya", g), gaya);
   await page.addStyleTag({ content: "*, *::before, *::after { transition: none !important; }" });
