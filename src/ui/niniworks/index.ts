@@ -21,6 +21,7 @@ export {
 export {
   Button,
   buttonClass,
+  ActionGroup,
   type ButtonProps,
   type ButtonVariant,
   type ButtonSize,
