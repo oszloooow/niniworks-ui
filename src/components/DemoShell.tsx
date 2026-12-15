@@ -10,6 +10,7 @@ import {
 } from "lucide-react";
 import { AppShell, type NavItem } from "@/ui/niniworks/app-shell";
 import { cn } from "@/ui/niniworks/cn";
+import { useToast } from "@/ui/niniworks/toast";
 
 const ACCENTS = [
   { name: "Niniworks", hex: "#ff6a00" },
@@ -21,6 +22,7 @@ const ACCENTS = [
 const NAV_ITEMS: NavItem[] = [
   {
     key: "beranda",
+    group: "Utama",
     label: "Beranda",
     href: "/",
     icon: <LayoutDashboard />,
@@ -28,6 +30,8 @@ const NAV_ITEMS: NavItem[] = [
   },
   {
     key: "data",
+    group: "Operasional",
+    badge: 3,
     label: "Tabel Data",
     href: "/data",
     icon: <Table2 />,
@@ -35,6 +39,7 @@ const NAV_ITEMS: NavItem[] = [
   },
   {
     key: "form",
+    group: "Operasional",
     label: "Form",
     href: "/form",
     icon: <FileSpreadsheet />,
@@ -42,6 +47,7 @@ const NAV_ITEMS: NavItem[] = [
   },
   {
     key: "tokens",
+    group: "Referensi",
     label: "Komponen",
     href: "/tokens",
     icon: <Palette />,
@@ -49,14 +55,23 @@ const NAV_ITEMS: NavItem[] = [
   },
   {
     key: "login",
+    group: "Referensi",
     label: "Contoh Login",
     href: "/login",
     icon: <LogIn />,
   },
 ];
 
+const NOTIFICATIONS = [
+  { id: "1", title: "Stok semen hampir habis", href: "/data", read: false },
+  { id: "2", title: "Pengajuan dana menunggu persetujuan", read: false },
+  { id: "3", title: "Laporan minggu lalu sudah dikirim", read: true },
+];
+
 export function DemoShell({ children }: { children: ReactNode }) {
   const [accent, setAccent] = useState("#ff6a00");
+  const { toast } = useToast();
+  const demo = (title: string) => () => toast({ title, description: "Ini hanya contoh." });
 
   function applyAccent(hex: string) {
     setAccent(hex);
@@ -76,7 +91,7 @@ export function DemoShell({ children }: { children: ReactNode }) {
       navItems={NAV_ITEMS}
       topRight={
         <div
-          className="flex items-center gap-1.5 rounded-full border border-line bg-canvas px-2.5 py-1"
+          className="hidden items-center gap-1.5 rounded-full border border-line bg-canvas px-2.5 py-1 sm:flex"
           aria-label="Uji warna aksen klien"
         >
           <span className="hidden text-[11px] font-semibold text-ink-subtle sm:inline">
@@ -101,17 +116,14 @@ export function DemoShell({ children }: { children: ReactNode }) {
           ))}
         </div>
       }
-      userBadge={
-        <div className="flex items-center gap-2.5 rounded-control bg-canvas px-3 py-2">
-          <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-accent-soft text-xs font-bold text-accent-strong">
-            OW
-          </div>
-          <div className="min-w-0">
-            <p className="truncate text-xs font-bold text-ink">Owner</p>
-            <p className="truncate text-[11px] text-ink-subtle">Mode Demo</p>
-          </div>
-        </div>
-      }
+      notifications={NOTIFICATIONS}
+      account={{
+        name: "Owner Demo",
+        role: "Owner",
+        onProfile: demo("Profil"),
+        onChangePassword: demo("Ganti password"),
+        onLogout: demo("Keluar"),
+      }}
     >
       {children}
     </AppShell>

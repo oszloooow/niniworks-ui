@@ -9,8 +9,10 @@ import {
   Button,
   Card,
   CardHeader,
+  ConfirmDialog,
   Drawer,
   EmptyState,
+  ErrorState,
   Modal,
   PageHeader,
   Skeleton,
@@ -22,6 +24,16 @@ export default function TokensPage() {
   const { toast } = useToast();
   const [modalOpen, setModalOpen] = useState(false);
   const [drawerOpen, setDrawerOpen] = useState(false);
+  const [confirmOpen, setConfirmOpen] = useState(false);
+  const [attempts, setAttempts] = useState(0);
+  const [loadFailed, setLoadFailed] = useState(true);
+
+  // Contoh: percobaan pertama gagal, berikutnya berhasil.
+  async function remove() {
+    await new Promise((done) => setTimeout(done, 1500));
+    setAttempts((n) => n + 1);
+    if (attempts === 0) throw new Error("contoh gagal");
+  }
 
   return (
     <DemoShell>
@@ -169,7 +181,35 @@ export default function TokensPage() {
             </div>
           </Card>
         </div>
+
+        {/* Keadaan gagal & konfirmasi */}
+        <div className="grid gap-6 lg:grid-cols-2">
+          <Card padded={false}>
+            {loadFailed ? (
+              <ErrorState message="Periksa koneksi internet, lalu coba lagi." onRetry={() => setLoadFailed(false)} />
+            ) : (
+              <EmptyState icon={<Inbox />} title="Data sudah dimuat" />
+            )}
+          </Card>
+
+          <Card>
+            <CardHeader title="Konfirmasi Hapus" description="Selalu menyebut nama data yang dihapus." />
+            <Button variant="danger" onClick={() => setConfirmOpen(true)}>
+              Hapus Data
+            </Button>
+            {attempts > 1 && <p className="mt-3 text-sm text-ink-muted">Dihapus {attempts - 1} kali</p>}
+          </Card>
+        </div>
       </div>
+
+      <ConfirmDialog
+        open={confirmOpen}
+        title="Hapus barang?"
+        itemName="Semen Portland 50 kg"
+        confirmLabel="Ya, Hapus"
+        onConfirm={remove}
+        onClose={() => setConfirmOpen(false)}
+      />
 
       <Modal
         open={modalOpen}

@@ -1,0 +1,66 @@
+import { expect, test, type Page } from "@playwright/test";
+import { expectCleanLayout } from "./checks";
+
+async function open(page: Page, path: string, width = 1280) {
+  await page.setViewportSize({ width, height: 800 });
+  await page.goto(path);
+  // Tunggu hidrasi.
+  await expect(page.getByText("Developed by Niniworks").first()).toBeAttached();
+}
+
+test("sidebar berkelompok dengan badge; topbar berjudul halaman", async ({ page }) => {
+  await open(page, "/data/");
+  const sidebar = page.locator("aside nav");
+  await expect(sidebar.getByText("Operasional", { exact: true })).toBeVisible();
+  await expect(sidebar.getByRole("link", { name: /Tabel Data\s*3/ })).toBeVisible();
+  await expect(page.locator("header").getByText("Tabel Data", { exact: true })).toBeVisible();
+});
+
+for (const width of [320, 1280]) {
+  test(`lonceng dan menu akun di ${width}px`, async ({ page }) => {
+    await open(page, "/data/", width);
+    const bell = page.getByRole("button", { name: "Notifikasi, 2 belum dibaca" });
+    await bell.click();
+    await expect(page.getByText("Stok semen hampir habis")).toBeVisible();
+    await expectCleanLayout(page, "notifikasi terbuka");
+    await page.keyboard.press("Escape");
+    await expect(page.getByText("Stok semen hampir habis")).toBeHidden();
+
+    await page.getByRole("button", { name: "Menu akun" }).click();
+    for (const name of ["Profil", "Ganti password", "Keluar"]) {
+      await expect(page.getByRole("button", { name, exact: true })).toBeInViewport();
+    }
+    await expectCleanLayout(page, "akun terbuka");
+    await page.getByRole("button", { name: "Keluar", exact: true }).click();
+    await expect(page.getByRole("button", { name: "Keluar", exact: true })).toBeHidden();
+  });
+}
+
+test("konfirmasi menyebut nama data, sekali jalan, tidak bisa ditutup saat berjalan", async ({ page }) => {
+  await open(page, "/tokens/");
+  await page.getByRole("button", { name: "Hapus Data" }).click();
+  const dialog = page.getByRole("dialog", { name: "Hapus barang?" });
+  await expect(dialog.getByText("Semen Portland 50 kg")).toBeVisible();
+  await expectCleanLayout(page, "konfirmasi");
+  const confirm = dialog.getByRole("button", { name: "Ya, Hapus" });
+  await confirm.dblclick();
+  await expect(confirm).toBeDisabled();
+  await expect(dialog.getByRole("button", { name: "Batal" })).toBeDisabled();
+  await expect(dialog.getByRole("button", { name: "Tutup" })).toBeDisabled();
+  await page.keyboard.press("Escape");
+  await page.keyboard.press("Escape");
+  await expect(dialog).toBeVisible();
+  // Percobaan pertama gagal: dialog tetap terbuka dengan pesan.
+  await expect(dialog.getByRole("alert")).toContainText("Coba lagi");
+  await expect(confirm).toBeEnabled();
+  await confirm.click();
+  await expect(dialog).toBeHidden();
+  await expect(page.getByText("Dihapus 1 kali")).toBeVisible();
+});
+
+test("daftar gagal bisa dicoba lagi", async ({ page }) => {
+  await open(page, "/tokens/");
+  await expect(page.getByText("Gagal memuat data")).toBeVisible();
+  await page.getByRole("button", { name: "Coba lagi" }).click();
+  await expect(page.getByText("Gagal memuat data")).toBeHidden();
+});

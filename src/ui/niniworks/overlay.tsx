@@ -66,13 +66,14 @@ function Dialog({
   );
 }
 
-function CloseButton({ onClose }: { onClose: () => void }) {
+function CloseButton({ onClose, disabled }: { onClose: () => void; disabled?: boolean }) {
   return (
     <button
       type="button"
       onClick={onClose}
+      disabled={disabled}
       aria-label="Tutup"
-      className="-mr-2 flex h-11 w-11 shrink-0 items-center justify-center rounded-control text-ink-subtle hover:bg-canvas hover:text-ink"
+      className="-mr-2 flex h-11 w-11 shrink-0 items-center justify-center rounded-control text-ink-subtle hover:bg-canvas hover:text-ink disabled:opacity-40"
     >
       <X className="h-5 w-5" />
     </button>
@@ -87,10 +88,12 @@ export function Modal({
   description,
   footer,
   children,
+  closeDisabled,
 }: {
   open: boolean;
   onClose: () => void;
   title: string;
+  closeDisabled?: boolean;
   description?: string;
   footer?: ReactNode;
   children?: ReactNode;
@@ -105,7 +108,7 @@ export function Modal({
               <p className="mt-1 text-sm text-ink-muted">{description}</p>
             )}
           </div>
-          <CloseButton onClose={onClose} />
+          <CloseButton onClose={onClose} disabled={closeDisabled} />
         </div>
         {children && <div className="min-w-0 text-sm text-ink-muted">{children}</div>}
         {footer && (

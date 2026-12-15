@@ -1,4 +1,6 @@
 import type { ReactNode } from "react";
+import { RotateCw, TriangleAlert } from "lucide-react";
+import { Button } from "./button";
 import { cn } from "./cn";
 
 export function EmptyState({
@@ -41,5 +43,23 @@ export function Skeleton({ className }: { className?: string }) {
       aria-hidden
       className={cn("animate-pulse rounded-control bg-line", className)}
     />
+  );
+}
+
+/** Daftar gagal dimuat. `message` menjelaskan apa yang salah. */
+export function ErrorState({ message, onRetry }: { message: string; onRetry: () => void }) {
+  return (
+    <div role="alert">
+      <EmptyState
+        icon={<TriangleAlert />}
+        title="Gagal memuat data"
+        description={message}
+        action={
+          <Button variant="secondary" onClick={onRetry} leftIcon={<RotateCw className="h-4 w-4" />}>
+            Coba lagi
+          </Button>
+        }
+      />
+    </div>
   );
 }

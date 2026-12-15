@@ -12,6 +12,14 @@ import {
 import { cn } from "./cn";
 import { Drawer } from "./overlay";
 import { BrandFooter } from "./brand-footer";
+import { groupNav, visibleNav } from "./nav-logic";
+import {
+  AccountMenu,
+  CountBadge,
+  NotificationMenu,
+  type AppAccount,
+  type AppNotification,
+} from "./topbar-menus";
 
 export interface NavItem {
   key: string;
@@ -20,6 +28,12 @@ export interface NavItem {
   icon: ReactNode;
   /** Tandai true agar muncul di bottom bar HP (maks 4 item). */
   primary?: boolean;
+  /** Judul kelompok di sidebar. */
+  group?: string;
+  /** Angka di samping menu, mis. jumlah yang menunggu. */
+  badge?: number;
+  /** Menu disembunyikan kecuali `can(permission)` bernilai true. */
+  permission?: string;
 }
 
 const COOKIE_NAME = "nw_sidebar_collapsed";
@@ -46,6 +60,7 @@ function isRouteActive(pathname: string, href: string): boolean {
  * - Desktop (>=1024px): sidebar kiri 264px, bisa di-collapse jadi rail 76px (disimpan di cookie).
  * - Tablet (768–1023px): rail ikon 76px, bisa dibuka penuh sementara lewat drawer kiri.
  * - HP (<768px): bottom bar 4 menu utama + tombol "Lainnya" membuka drawer bawah.
+ * Topbar: judul halaman di kiri; notifikasi dan menu akun di kanan.
  * Tanpa scroll horizontal di semua ukuran layar.
  */
 export function AppShell({
@@ -55,6 +70,10 @@ export function AppShell({
   navItems,
   topRight,
   userBadge,
+  pageTitle,
+  can = () => false,
+  notifications,
+  account,
   children,
 }: {
   appName: string;
@@ -63,6 +82,12 @@ export function AppShell({
   navItems: NavItem[];
   topRight?: ReactNode;
   userBadge?: ReactNode;
+  /** Bawaan: label menu yang sedang aktif. */
+  pageTitle?: string;
+  /** Tanpa `can`, semua menu ber-`permission` disembunyikan. */
+  can?: (permission: string) => boolean;
+  notifications?: AppNotification[];
+  account?: AppAccount;
   children: ReactNode;
 }) {
   const pathname = usePathname() || "/";
@@ -80,12 +105,54 @@ export function AppShell({
     writeCollapsedCookie(next);
   }
 
-  const primaryMobile = navItems.filter((i) => i.primary).slice(0, 4);
+  const items = visibleNav(navItems, can);
+  const groups = groupNav(items);
+  const title = pageTitle ?? items.find((i) => isRouteActive(pathname, i.href))?.label;
+  const primaryMobile = items.filter((i) => i.primary).slice(0, 4);
   const bottomItems =
-    primaryMobile.length > 0 ? primaryMobile : navItems.slice(0, 4);
+    primaryMobile.length > 0 ? primaryMobile : items.slice(0, 4);
   const bottomKeys = new Set(bottomItems.map((i) => i.key));
-  const extraItems = navItems.filter((i) => !bottomKeys.has(i.key));
+  const extraItems = items.filter((i) => !bottomKeys.has(i.key));
+  const extraBadge = extraItems.reduce((sum, i) => sum + (i.badge ?? 0), 0);
   const hasMore = extraItems.length > 0 || Boolean(userBadge);
+
+  /** Daftar menu di dalam drawer (HP dan tablet). */
+  function drawerMenu(close: () => void) {
+    return (
+      <div className="space-y-1">
+        {groups.map((group, index) => (
+          <div key={group.label ?? ""} className="space-y-1">
+            {group.label ? (
+              <p className="px-3.5 pt-2 text-[11px] font-bold uppercase tracking-wide text-ink-subtle">
+                {group.label}
+              </p>
+            ) : (
+              index > 0 && <div className="mx-3.5 border-t border-line pt-1" />
+            )}
+            {group.items.map((item) => {
+              const active = isRouteActive(pathname, item.href);
+              return (
+                <Link
+                  key={item.key}
+                  href={item.href}
+                  onClick={close}
+                  aria-current={active ? "page" : undefined}
+                  className={cn(
+                    "nw-menu nw-menu-wide flex min-h-12 items-center gap-3 px-3.5 pr-7 text-sm font-semibold",
+                    !active && "text-ink hover:bg-soft",
+                  )}
+                >
+                  <span className="shrink-0 [&>svg]:h-5 [&>svg]:w-5">{item.icon}</span>
+                  <span className="min-w-0 truncate">{item.label}</span>
+                  <CountBadge count={item.badge} className="ml-auto" />
+                </Link>
+              );
+            })}
+          </div>
+        ))}
+      </div>
+    );
+  }
 
   return (
     <div className="flex min-h-dvh w-full max-w-full bg-canvas text-ink">
@@ -156,36 +223,66 @@ export function AppShell({
 
         {/* Daftar Menu */}
         <nav className="flex-1 space-y-1 overflow-y-auto p-2.5">
-          {navItems.map((item) => {
-            const active = isRouteActive(pathname, item.href);
-            return (
-              <Link
-                key={item.key}
-                href={item.href}
-                title={item.label}
-                aria-current={active ? "page" : undefined}
-                className={cn(
-                  "nw-menu flex min-h-11 items-center gap-3 px-3 text-sm font-semibold transition-colors",
-                  collapsed
-                    ? "justify-center"
-                    : "nw-menu-lg-wide justify-center lg:justify-start lg:pr-6",
-                  !active && "text-ink-muted hover:bg-soft hover:text-ink",
-                )}
-              >
-                <span className="shrink-0 [&>svg]:h-5 [&>svg]:w-5">
-                  {item.icon}
-                </span>
-                <span
+          {groups.map((group, index) => (
+            <div key={group.label ?? ""} className="space-y-1">
+              {/* Rail ikon: garis pemisah menggantikan judul grup. */}
+              {index > 0 && (
+                <div
                   className={cn(
-                    "truncate",
-                    collapsed ? "hidden" : "hidden lg:inline",
+                    "mx-2 border-t border-line pt-1",
+                    group.label && !collapsed && "lg:hidden",
+                  )}
+                />
+              )}
+              {group.label && (
+                <p
+                  className={cn(
+                    "truncate px-3 pt-2 text-[11px] font-bold uppercase tracking-wide text-ink-subtle",
+                    collapsed ? "hidden" : "hidden lg:block",
                   )}
                 >
-                  {item.label}
-                </span>
-              </Link>
-            );
-          })}
+                  {group.label}
+                </p>
+              )}
+              {group.items.map((item) => {
+                const active = isRouteActive(pathname, item.href);
+                return (
+                  <Link
+                    key={item.key}
+                    href={item.href}
+                    title={item.label}
+                    aria-current={active ? "page" : undefined}
+                    className={cn(
+                      "nw-menu flex min-h-11 items-center gap-3 px-3 text-sm font-semibold transition-colors",
+                      collapsed
+                        ? "justify-center"
+                        : "nw-menu-lg-wide justify-center lg:justify-start lg:pr-6",
+                      !active && "text-ink-muted hover:bg-soft hover:text-ink",
+                    )}
+                  >
+                    <span className="shrink-0 [&>svg]:h-5 [&>svg]:w-5">
+                      {item.icon}
+                    </span>
+                    <span
+                      className={cn(
+                        "min-w-0 truncate",
+                        collapsed ? "hidden" : "hidden lg:inline",
+                      )}
+                    >
+                      {item.label}
+                    </span>
+                    <CountBadge
+                      count={item.badge}
+                      className={cn(
+                        "absolute bottom-0 right-0",
+                        !collapsed && "lg:static lg:ml-auto",
+                      )}
+                    />
+                  </Link>
+                );
+              })}
+            </div>
+          ))}
         </nav>
 
         {/* Bawah Sidebar: User + Watermark Niniworks */}
@@ -209,20 +306,28 @@ export function AppShell({
       <div className="flex min-h-dvh min-w-0 flex-1 flex-col">
         {/* Top Bar Ringkas (HP & kanan atas desktop) */}
         <header className="no-print sticky top-0 z-20 flex h-14 items-center justify-between gap-3 border-b-[1.5px] border-line-strong bg-canvas/90 px-4 backdrop-blur md:h-16 md:px-6">
-          <div className="flex min-w-0 items-center gap-2.5 md:hidden">
-            <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-control bg-accent-soft">
+          <div className="flex min-w-0 flex-1 items-center gap-2.5">
+            <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-control bg-accent-soft md:hidden">
               <img
                 src={logoSrc}
                 alt={appName}
                 className="h-4 w-auto object-contain"
               />
             </div>
-            <span className="truncate text-sm font-bold text-ink">
-              {appName}
-            </span>
+            <p
+              className={cn(
+                "truncate text-sm font-bold text-ink md:text-lg",
+                !title && "md:hidden",
+              )}
+            >
+              {title ?? appName}
+            </p>
           </div>
-          <div className="hidden md:block" />
-          <div className="flex min-w-0 items-center gap-2">{topRight}</div>
+          <div className="flex min-w-0 items-center gap-2">
+            {topRight}
+            {notifications && <NotificationMenu items={notifications} />}
+            {account && <AccountMenu {...account} />}
+          </div>
         </header>
 
         {/* Konten Halaman */}
@@ -249,7 +354,10 @@ export function AppShell({
                   !active && "text-ink-subtle",
                 )}
               >
-                <span className="[&>svg]:h-5 [&>svg]:w-5">{item.icon}</span>
+                <span className="relative [&>svg]:h-5 [&>svg]:w-5">
+                  {item.icon}
+                  <CountBadge count={item.badge} className="absolute -right-3 -top-1.5" />
+                </span>
                 <span className="max-w-full truncate">{item.label}</span>
               </Link>
             );
@@ -259,12 +367,13 @@ export function AppShell({
               type="button"
               onClick={() => setMoreOpen(true)}
               className={cn(
-                "mb-1 mt-0.5 flex min-h-[52px] flex-col items-center justify-center gap-1 border-2 border-transparent px-1 text-[11px] font-bold text-ink-subtle",
+                "relative mb-1 mt-0.5 flex min-h-[52px] flex-col items-center justify-center gap-1 border-2 border-transparent px-1 text-[11px] font-bold text-ink-subtle",
                 moreOpen && "text-accent-strong",
               )}
             >
               <MoreHorizontal className="h-5 w-5" />
               <span>Lainnya</span>
+              <CountBadge count={extraBadge} className="absolute right-2 top-0.5" />
             </button>
           )}
         </div>
@@ -277,28 +386,7 @@ export function AppShell({
         title="Menu Lainnya"
         side="bottom"
       >
-        <div className="space-y-1">
-          {navItems.map((item) => {
-            const active = isRouteActive(pathname, item.href);
-            return (
-              <Link
-                key={item.key}
-                href={item.href}
-                onClick={() => setMoreOpen(false)}
-                aria-current={active ? "page" : undefined}
-                className={cn(
-                  "nw-menu nw-menu-wide flex min-h-12 items-center gap-3 px-3.5 text-sm font-semibold",
-                  !active && "text-ink hover:bg-soft",
-                )}
-              >
-                <span className="shrink-0 [&>svg]:h-5 [&>svg]:w-5">
-                  {item.icon}
-                </span>
-                <span>{item.label}</span>
-              </Link>
-            );
-          })}
-        </div>
+        {drawerMenu(() => setMoreOpen(false))}
         {userBadge && <div className="mt-4 border-t border-line pt-4">{userBadge}</div>}
         <BrandFooter className="mt-3" />
       </Drawer>
@@ -310,28 +398,7 @@ export function AppShell({
         title={appName}
         side="left"
       >
-        <div className="space-y-1">
-          {navItems.map((item) => {
-            const active = isRouteActive(pathname, item.href);
-            return (
-              <Link
-                key={item.key}
-                href={item.href}
-                onClick={() => setTabletMenuOpen(false)}
-                aria-current={active ? "page" : undefined}
-                className={cn(
-                  "nw-menu nw-menu-wide flex min-h-11 items-center gap-3 px-3.5 text-sm font-semibold",
-                  !active && "text-ink hover:bg-soft",
-                )}
-              >
-                <span className="shrink-0 [&>svg]:h-5 [&>svg]:w-5">
-                  {item.icon}
-                </span>
-                <span>{item.label}</span>
-              </Link>
-            );
-          })}
-        </div>
+        {drawerMenu(() => setTabletMenuOpen(false))}
         {userBadge && <div className="mt-4 border-t border-line pt-4">{userBadge}</div>}
         <BrandFooter className="mt-4" />
       </Drawer>
