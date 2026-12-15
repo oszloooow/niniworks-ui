@@ -4,7 +4,7 @@
  * TEMPLATE. Salin ke aplikasi sebagai `src/app/auth-actions.ts` (atau lokasi lain), lalu sesuaikan.
  * Berkas ini bukan bagian situs demo: dikecualikan dari tsc dan eslint repo ini.
  *
- * 1. Buat `src/lib/auth.ts` (hanya server):
+ * 1. Buat `src/lib/nini-auth.ts` (hanya server):
  *
  *      import "server-only";
  *      import { nextCookies } from "better-auth/next-js";
@@ -27,7 +27,7 @@
  * 2. Pasang route handler `src/app/api/auth/[...all]/route.ts`:
  *
  *      import { toNextJsHandler } from "better-auth/next-js";
- *      import { auth } from "@/lib/auth";
+ *      import { auth } from "@/lib/nini-auth";
  *      export const { GET, POST } = toNextJsHandler(auth);
  *
  * 3. Sambungkan ke layar. Berkas "use server" hanya boleh mengekspor fungsi async, jadi
@@ -59,7 +59,7 @@ import type { AuthResult } from "@/ui/niniworks/auth/client";
 import { createAccount, createFlows, setActive } from "@/ui/niniworks/auth/server/flows";
 import { createAdminActions } from "@/ui/niniworks/auth/server/admin-actions";
 import type { ManagedUser } from "@/ui/niniworks/pages/permissions";
-import { auth } from "@/lib/auth";
+import { auth } from "@/lib/nini-auth";
 
 const flows = createFlows(auth);
 

@@ -1,12 +1,12 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { DemoShell } from "@/components/DemoShell";
 import { ChartCard } from "@/ui/niniworks/chart/chart-card";
 import { DEFAULT_PERIOD, type Period } from "@/ui/niniworks/chart/chart-rules";
 import { periodRange } from "@/ui/niniworks/report/excel";
 import { ReportScreen, type ReportColumn } from "@/ui/niniworks/report/report-screen";
-import { Button } from "@/ui/niniworks";
+import { Button, Skeleton } from "@/ui/niniworks";
 
 interface SaleRow extends Record<string, unknown> {
   id: string;
@@ -45,9 +45,24 @@ export default function LaporanPage() {
   const [many, setMany] = useState(false);
   const [empty, setEmpty] = useState(false);
   const [fail, setFail] = useState(false);
-  const range = useMemo(() => periodRange(period), [period]);
-  const rows = useMemo(() => (empty ? [] : makeRows(many ? 10_050 : 250, range.to)), [many, empty, range.to]);
+  // "Hari ini" dibaca sesudah mount: Next 16 (cacheComponents) melarang new Date() saat prerender,
+  // dan hasil prerender akan membawa tanggal saat build.
+  const [now, setNow] = useState<Date | null>(null);
+  useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    setNow(new Date());
+  }, []);
+  const range = useMemo(() => (now ? periodRange(period, now) : { from: "", to: "" }), [period, now]);
+  const rows = useMemo(() => (empty || !now ? [] : makeRows(many ? 10_050 : 250, range.to)), [many, empty, now, range.to]);
   const sum = rows.reduce((a, r) => a + r.total, 0);
+
+  if (!now) {
+    return (
+      <DemoShell pageTitle="Laporan" breadcrumbs={[{ label: "Beranda", href: "/" }, { label: "Laporan" }]}>
+        <Skeleton className="h-64 w-full" />
+      </DemoShell>
+    );
+  }
 
   return (
     <DemoShell pageTitle="Laporan" breadcrumbs={[{ label: "Beranda", href: "/" }, { label: "Laporan" }]}>

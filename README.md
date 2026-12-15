@@ -25,7 +25,15 @@ npx shadcn@latest add https://template.niniworks.com/r/app-shell.json
 npx shadcn@latest add https://template.niniworks.com/r/data-table.json
 npx shadcn@latest add https://template.niniworks.com/r/form-kit.json
 npx shadcn@latest add https://template.niniworks.com/r/feedback.json
+npx shadcn@latest add https://template.niniworks.com/r/auth.json        # layar masuk, daftar, lupa password
+npx shadcn@latest add https://template.niniworks.com/r/pages.json       # pengguna, profil, pengaturan, riwayat, 403/404/error
+npx shadcn@latest add https://template.niniworks.com/r/chart.json       # grafik dan dashboard (recharts)
+npx shadcn@latest add https://template.niniworks.com/r/report.json      # laporan, export Excel, cetak (exceljs)
+npx shadcn@latest add https://template.niniworks.com/r/email.json       # template dan pengirim email (server-only)
+npx shadcn@latest add https://template.niniworks.com/r/auth-server.json # Better Auth + Drizzle (server-only)
 ```
+
+**Baca `src/ui/niniworks/README.md` sesudah pasang** (ikut terpasang lewat `niniworks-base`): kontrak overlay, `data-gaya`, izin di layar bukan keamanan, batas per IP untuk auth-server, rotasi `BETTER_AUTH_SECRET`, dan berkas server-only.
 
 Lalu di `src/app/globals.css`:
 ```css
@@ -41,4 +49,5 @@ npm install
 npm run registry:build   # membangun public/r/*.json
 npm test                 # Vitest
 npm run build            # static export ke out/ (Cloudflare Pages)
+npm run test:install     # uji pasang: app Next baru di folder sementara, registry dari public/r lokal (lambat, perlu internet untuk npm)
 ```

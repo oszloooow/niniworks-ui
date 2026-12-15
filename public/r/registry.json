@@ -7,23 +7,121 @@
       "name": "niniworks-base",
       "type": "registry:block",
       "title": "Niniworks Base Design System",
-      "description": "Token CSS Tailwind v4 (Plus Jakarta Sans, aksen oranye yang bisa diganti 1 variabel), helper format ID, tombol, badge, kartu, accordion, tabs, dan BrandFooter.",
-      "dependencies": ["lucide-react"],
+      "description": "Token CSS Tailwind v4 (Plus Jakarta Sans, aksen oranye yang bisa diganti 1 variabel), helper format ID, tombol, badge, kartu, accordion, tabs, dan BrandFooter. Ikut terpasang: src/ui/niniworks/README.md (kontrak pemasangan: baca dulu) serta rute /icon.png, /apple-icon.png, dan /brand/og-image.png untuk ninimetadata(), serta /brand/niniworks-logo*.png untuk BrandFooter dan AppShell.",
+      "dependencies": [
+        "lucide-react"
+      ],
       "files": [
-        { "path": "src/ui/niniworks/tokens.css", "type": "registry:file", "target": "src/ui/niniworks/tokens.css" },
-        { "path": "src/ui/niniworks/fonts.ts", "type": "registry:file", "target": "src/ui/niniworks/fonts.ts" },
-        { "path": "src/ui/niniworks/cn.ts", "type": "registry:file", "target": "src/ui/niniworks/cn.ts" },
-        { "path": "src/ui/niniworks/gaya.ts", "type": "registry:file", "target": "src/ui/niniworks/gaya.ts" },
-        { "path": "src/ui/niniworks/format.ts", "type": "registry:file", "target": "src/ui/niniworks/format.ts" },
-        { "path": "src/ui/niniworks/button.tsx", "type": "registry:file", "target": "src/ui/niniworks/button.tsx" },
-        { "path": "src/ui/niniworks/badge.tsx", "type": "registry:file", "target": "src/ui/niniworks/badge.tsx" },
-        { "path": "src/ui/niniworks/card.tsx", "type": "registry:file", "target": "src/ui/niniworks/card.tsx" },
-        { "path": "src/ui/niniworks/states.tsx", "type": "registry:file", "target": "src/ui/niniworks/states.tsx" },
-        { "path": "src/ui/niniworks/accordion.tsx", "type": "registry:file", "target": "src/ui/niniworks/accordion.tsx" },
-        { "path": "src/ui/niniworks/tabs.tsx", "type": "registry:file", "target": "src/ui/niniworks/tabs.tsx" },
-        { "path": "src/ui/niniworks/brand-footer.tsx", "type": "registry:file", "target": "src/ui/niniworks/brand-footer.tsx" },
-        { "path": "src/ui/niniworks/copy.ts", "type": "registry:file", "target": "src/ui/niniworks/copy.ts" },
-        { "path": "src/ui/niniworks/identity.ts", "type": "registry:file", "target": "src/ui/niniworks/identity.ts" }
+        {
+          "path": "src/ui/niniworks/tokens.css",
+          "type": "registry:file",
+          "target": "src/ui/niniworks/tokens.css"
+        },
+        {
+          "path": "src/ui/niniworks/fonts.ts",
+          "type": "registry:file",
+          "target": "src/ui/niniworks/fonts.ts"
+        },
+        {
+          "path": "src/ui/niniworks/cn.ts",
+          "type": "registry:file",
+          "target": "src/ui/niniworks/cn.ts"
+        },
+        {
+          "path": "src/ui/niniworks/gaya.ts",
+          "type": "registry:file",
+          "target": "src/ui/niniworks/gaya.ts"
+        },
+        {
+          "path": "src/ui/niniworks/format.ts",
+          "type": "registry:file",
+          "target": "src/ui/niniworks/format.ts"
+        },
+        {
+          "path": "src/ui/niniworks/button.tsx",
+          "type": "registry:file",
+          "target": "src/ui/niniworks/button.tsx"
+        },
+        {
+          "path": "src/ui/niniworks/badge.tsx",
+          "type": "registry:file",
+          "target": "src/ui/niniworks/badge.tsx"
+        },
+        {
+          "path": "src/ui/niniworks/card.tsx",
+          "type": "registry:file",
+          "target": "src/ui/niniworks/card.tsx"
+        },
+        {
+          "path": "src/ui/niniworks/states.tsx",
+          "type": "registry:file",
+          "target": "src/ui/niniworks/states.tsx"
+        },
+        {
+          "path": "src/ui/niniworks/accordion.tsx",
+          "type": "registry:file",
+          "target": "src/ui/niniworks/accordion.tsx"
+        },
+        {
+          "path": "src/ui/niniworks/tabs.tsx",
+          "type": "registry:file",
+          "target": "src/ui/niniworks/tabs.tsx"
+        },
+        {
+          "path": "src/ui/niniworks/brand-footer.tsx",
+          "type": "registry:file",
+          "target": "src/ui/niniworks/brand-footer.tsx"
+        },
+        {
+          "path": "src/ui/niniworks/copy.ts",
+          "type": "registry:file",
+          "target": "src/ui/niniworks/copy.ts"
+        },
+        {
+          "path": "src/ui/niniworks/identity.ts",
+          "type": "registry:file",
+          "target": "src/ui/niniworks/identity.ts"
+        },
+        {
+          "path": "src/ui/niniworks/README.md",
+          "type": "registry:file",
+          "target": "src/ui/niniworks/README.md"
+        },
+        {
+          "path": "src/ui/niniworks/brand/assets.ts",
+          "type": "registry:file",
+          "target": "src/ui/niniworks/brand/assets.ts"
+        },
+        {
+          "path": "src/ui/niniworks/brand/icon-route.ts",
+          "type": "registry:file",
+          "target": "src/app/icon.png/route.ts"
+        },
+        {
+          "path": "src/ui/niniworks/brand/apple-icon-route.ts",
+          "type": "registry:file",
+          "target": "src/app/apple-icon.png/route.ts"
+        },
+        {
+          "path": "src/ui/niniworks/brand/og-image-route.ts",
+          "type": "registry:file",
+          "target": "src/app/brand/og-image.png/route.ts"
+        },
+        {
+          "path": "src/ui/niniworks/brand/logo-route.ts",
+          "type": "registry:file",
+          "target": "src/app/brand/niniworks-logo.png/route.ts"
+        },
+        {
+          "path": "src/ui/niniworks/brand/logo-white-route.ts",
+          "type": "registry:file",
+          "target": "src/app/brand/niniworks-logo-white.png/route.ts"
+        },
+        {
+          "path": "src/ui/niniworks/brand/logo-orange-route.ts",
+          "type": "registry:file",
+          "target": "src/app/brand/niniworks-logo-orange.png/route.ts"
+        }
       ]
     },
     {
@@ -31,16 +129,34 @@
       "type": "registry:block",
       "title": "Niniworks AppShell",
       "description": "Sidebar kiri yang bisa di-collapse (desktop & tablet) + bottom bar 4 menu utama + drawer Lainnya di HP.",
-      "dependencies": ["lucide-react"],
+      "dependencies": [
+        "lucide-react"
+      ],
       "registryDependencies": [
         "https://template.niniworks.com/r/niniworks-base.json",
         "https://template.niniworks.com/r/feedback.json"
       ],
       "files": [
-        { "path": "src/ui/niniworks/nav-logic.ts", "type": "registry:file", "target": "src/ui/niniworks/nav-logic.ts" },
-        { "path": "src/ui/niniworks/topbar-menus.tsx", "type": "registry:file", "target": "src/ui/niniworks/topbar-menus.tsx" },
-        { "path": "src/ui/niniworks/app-shell.tsx", "type": "registry:file", "target": "src/ui/niniworks/app-shell.tsx" },
-        { "path": "src/ui/niniworks/breadcrumbs.tsx", "type": "registry:file", "target": "src/ui/niniworks/breadcrumbs.tsx" }
+        {
+          "path": "src/ui/niniworks/nav-logic.ts",
+          "type": "registry:file",
+          "target": "src/ui/niniworks/nav-logic.ts"
+        },
+        {
+          "path": "src/ui/niniworks/topbar-menus.tsx",
+          "type": "registry:file",
+          "target": "src/ui/niniworks/topbar-menus.tsx"
+        },
+        {
+          "path": "src/ui/niniworks/app-shell.tsx",
+          "type": "registry:file",
+          "target": "src/ui/niniworks/app-shell.tsx"
+        },
+        {
+          "path": "src/ui/niniworks/breadcrumbs.tsx",
+          "type": "registry:file",
+          "target": "src/ui/niniworks/breadcrumbs.tsx"
+        }
       ]
     },
     {
@@ -48,15 +164,29 @@
       "type": "registry:block",
       "title": "Niniworks DataTable",
       "description": "Tabel responsif tanpa scroll horizontal: otomatis jadi kartu + accordion Detail di HP, lengkap dengan multi-field search, sorting, pagination, dan opsi kepadatan nyaman/rapat.",
-      "dependencies": ["lucide-react"],
+      "dependencies": [
+        "lucide-react"
+      ],
       "registryDependencies": [
         "https://template.niniworks.com/r/niniworks-base.json",
         "https://template.niniworks.com/r/form-kit.json"
       ],
       "files": [
-        { "path": "src/ui/niniworks/table-logic.ts", "type": "registry:file", "target": "src/ui/niniworks/table-logic.ts" },
-        { "path": "src/ui/niniworks/data-table.tsx", "type": "registry:file", "target": "src/ui/niniworks/data-table.tsx" },
-        { "path": "src/ui/niniworks/url-state.ts", "type": "registry:file", "target": "src/ui/niniworks/url-state.ts" }
+        {
+          "path": "src/ui/niniworks/table-logic.ts",
+          "type": "registry:file",
+          "target": "src/ui/niniworks/table-logic.ts"
+        },
+        {
+          "path": "src/ui/niniworks/data-table.tsx",
+          "type": "registry:file",
+          "target": "src/ui/niniworks/data-table.tsx"
+        },
+        {
+          "path": "src/ui/niniworks/url-state.ts",
+          "type": "registry:file",
+          "target": "src/ui/niniworks/url-state.ts"
+        }
       ]
     },
     {
@@ -64,54 +194,132 @@
       "type": "registry:block",
       "title": "Niniworks FormKit",
       "description": "Input, Select, Textarea, MoneyInput Rupiah, SearchInput, Checkbox, Switch, FormGrid, FormSection collapsible, dan sticky FormActions.",
-      "dependencies": ["lucide-react"],
+      "dependencies": [
+        "lucide-react"
+      ],
       "registryDependencies": [
         "https://template.niniworks.com/r/niniworks-base.json"
       ],
       "files": [
-        { "path": "src/ui/niniworks/input-rules.ts", "type": "registry:file", "target": "src/ui/niniworks/input-rules.ts" },
-        { "path": "src/ui/niniworks/form.tsx", "type": "registry:file", "target": "src/ui/niniworks/form.tsx" },
-        { "path": "src/ui/niniworks/secret-input.tsx", "type": "registry:file", "target": "src/ui/niniworks/secret-input.tsx" },
-        { "path": "src/ui/niniworks/form-kit.tsx", "type": "registry:file", "target": "src/ui/niniworks/form-kit.tsx" }
+        {
+          "path": "src/ui/niniworks/input-rules.ts",
+          "type": "registry:file",
+          "target": "src/ui/niniworks/input-rules.ts"
+        },
+        {
+          "path": "src/ui/niniworks/form.tsx",
+          "type": "registry:file",
+          "target": "src/ui/niniworks/form.tsx"
+        },
+        {
+          "path": "src/ui/niniworks/secret-input.tsx",
+          "type": "registry:file",
+          "target": "src/ui/niniworks/secret-input.tsx"
+        },
+        {
+          "path": "src/ui/niniworks/form-kit.tsx",
+          "type": "registry:file",
+          "target": "src/ui/niniworks/form-kit.tsx"
+        }
       ]
     },
     {
       "name": "feedback",
       "type": "registry:block",
       "title": "Niniworks Modal, Drawer & Toast",
-      "description": "Modal responsif (jadi bottom sheet di HP), Drawer geser, dan ToastProvider.",
-      "dependencies": ["lucide-react"],
+      "description": "Modal responsif (jadi bottom sheet di HP), Drawer geser, dan ToastProvider. Kontrak: pindah halaman sesudah simpan di dalam onClose, bukan onSubmit; Modal/Drawer backCloses default hanya untuk profil kiosk; konsumen wajib memasang data-gaya pada <html> (lihat README.md).",
+      "dependencies": [
+        "lucide-react"
+      ],
       "registryDependencies": [
         "https://template.niniworks.com/r/niniworks-base.json"
       ],
       "files": [
-        { "path": "src/ui/niniworks/overlay.tsx", "type": "registry:file", "target": "src/ui/niniworks/overlay.tsx" },
-        { "path": "src/ui/niniworks/toast.tsx", "type": "registry:file", "target": "src/ui/niniworks/toast.tsx" },
-        { "path": "src/ui/niniworks/confirm-dialog.tsx", "type": "registry:file", "target": "src/ui/niniworks/confirm-dialog.tsx" },
-        { "path": "src/ui/niniworks/back-close.ts", "type": "registry:file", "target": "src/ui/niniworks/back-close.ts" },
-        { "path": "src/ui/niniworks/form-overlay.tsx", "type": "registry:file", "target": "src/ui/niniworks/form-overlay.tsx" }
+        {
+          "path": "src/ui/niniworks/overlay.tsx",
+          "type": "registry:file",
+          "target": "src/ui/niniworks/overlay.tsx"
+        },
+        {
+          "path": "src/ui/niniworks/toast.tsx",
+          "type": "registry:file",
+          "target": "src/ui/niniworks/toast.tsx"
+        },
+        {
+          "path": "src/ui/niniworks/confirm-dialog.tsx",
+          "type": "registry:file",
+          "target": "src/ui/niniworks/confirm-dialog.tsx"
+        },
+        {
+          "path": "src/ui/niniworks/back-close.ts",
+          "type": "registry:file",
+          "target": "src/ui/niniworks/back-close.ts"
+        },
+        {
+          "path": "src/ui/niniworks/form-overlay.tsx",
+          "type": "registry:file",
+          "target": "src/ui/niniworks/form-overlay.tsx"
+        }
       ]
     },
     {
       "name": "auth",
       "type": "registry:block",
       "title": "Niniworks Auth",
-      "description": "Layar masuk, daftar, lupa password (OTP), buat password dari link, dan ganti password. Disambungkan ke server lewat adapter AuthClient.",
-      "dependencies": ["lucide-react"],
+      "description": "Layar masuk, daftar, lupa password (OTP), buat password dari link, dan ganti password. Disambungkan ke server lewat adapter AuthClient. Izin yang disembunyikan di layar bukan keamanan: server wajib mengecek ulang.",
+      "dependencies": [
+        "lucide-react"
+      ],
       "registryDependencies": [
         "https://template.niniworks.com/r/niniworks-base.json",
         "https://template.niniworks.com/r/form-kit.json"
       ],
       "files": [
-        { "path": "src/ui/niniworks/auth/client.ts", "type": "registry:file", "target": "src/ui/niniworks/auth/client.ts" },
-        { "path": "src/ui/niniworks/auth/rules.ts", "type": "registry:file", "target": "src/ui/niniworks/auth/rules.ts" },
-        { "path": "src/ui/niniworks/auth/shared.tsx", "type": "registry:file", "target": "src/ui/niniworks/auth/shared.tsx" },
-        { "path": "src/ui/niniworks/auth/auth-layout.tsx", "type": "registry:file", "target": "src/ui/niniworks/auth/auth-layout.tsx" },
-        { "path": "src/ui/niniworks/auth/login-screen.tsx", "type": "registry:file", "target": "src/ui/niniworks/auth/login-screen.tsx" },
-        { "path": "src/ui/niniworks/auth/register-screen.tsx", "type": "registry:file", "target": "src/ui/niniworks/auth/register-screen.tsx" },
-        { "path": "src/ui/niniworks/auth/forgot-password-screen.tsx", "type": "registry:file", "target": "src/ui/niniworks/auth/forgot-password-screen.tsx" },
-        { "path": "src/ui/niniworks/auth/set-password-screen.tsx", "type": "registry:file", "target": "src/ui/niniworks/auth/set-password-screen.tsx" },
-        { "path": "src/ui/niniworks/auth/change-password-form.tsx", "type": "registry:file", "target": "src/ui/niniworks/auth/change-password-form.tsx" }
+        {
+          "path": "src/ui/niniworks/auth/client.ts",
+          "type": "registry:file",
+          "target": "src/ui/niniworks/auth/client.ts"
+        },
+        {
+          "path": "src/ui/niniworks/auth/rules.ts",
+          "type": "registry:file",
+          "target": "src/ui/niniworks/auth/rules.ts"
+        },
+        {
+          "path": "src/ui/niniworks/auth/shared.tsx",
+          "type": "registry:file",
+          "target": "src/ui/niniworks/auth/shared.tsx"
+        },
+        {
+          "path": "src/ui/niniworks/auth/auth-layout.tsx",
+          "type": "registry:file",
+          "target": "src/ui/niniworks/auth/auth-layout.tsx"
+        },
+        {
+          "path": "src/ui/niniworks/auth/login-screen.tsx",
+          "type": "registry:file",
+          "target": "src/ui/niniworks/auth/login-screen.tsx"
+        },
+        {
+          "path": "src/ui/niniworks/auth/register-screen.tsx",
+          "type": "registry:file",
+          "target": "src/ui/niniworks/auth/register-screen.tsx"
+        },
+        {
+          "path": "src/ui/niniworks/auth/forgot-password-screen.tsx",
+          "type": "registry:file",
+          "target": "src/ui/niniworks/auth/forgot-password-screen.tsx"
+        },
+        {
+          "path": "src/ui/niniworks/auth/set-password-screen.tsx",
+          "type": "registry:file",
+          "target": "src/ui/niniworks/auth/set-password-screen.tsx"
+        },
+        {
+          "path": "src/ui/niniworks/auth/change-password-form.tsx",
+          "type": "registry:file",
+          "target": "src/ui/niniworks/auth/change-password-form.tsx"
+        }
       ]
     },
     {
@@ -119,7 +327,9 @@
       "type": "registry:block",
       "title": "Halaman Wajib",
       "description": "Pengguna dan peran, profil, pengaturan usaha, riwayat aktivitas, 403, 404, dan error. Hanya tampilan: server wajib menegakkan izin.",
-      "dependencies": ["lucide-react"],
+      "dependencies": [
+        "lucide-react"
+      ],
       "registryDependencies": [
         "https://template.niniworks.com/r/niniworks-base.json",
         "https://template.niniworks.com/r/form-kit.json",
@@ -128,12 +338,36 @@
         "https://template.niniworks.com/r/auth.json"
       ],
       "files": [
-        { "path": "src/ui/niniworks/pages/permissions.ts", "type": "registry:file", "target": "src/ui/niniworks/pages/permissions.ts" },
-        { "path": "src/ui/niniworks/pages/system-screen.tsx", "type": "registry:file", "target": "src/ui/niniworks/pages/system-screen.tsx" },
-        { "path": "src/ui/niniworks/pages/audit-screen.tsx", "type": "registry:file", "target": "src/ui/niniworks/pages/audit-screen.tsx" },
-        { "path": "src/ui/niniworks/pages/settings-screen.tsx", "type": "registry:file", "target": "src/ui/niniworks/pages/settings-screen.tsx" },
-        { "path": "src/ui/niniworks/pages/profile-screen.tsx", "type": "registry:file", "target": "src/ui/niniworks/pages/profile-screen.tsx" },
-        { "path": "src/ui/niniworks/pages/users-screen.tsx", "type": "registry:file", "target": "src/ui/niniworks/pages/users-screen.tsx" }
+        {
+          "path": "src/ui/niniworks/pages/permissions.ts",
+          "type": "registry:file",
+          "target": "src/ui/niniworks/pages/permissions.ts"
+        },
+        {
+          "path": "src/ui/niniworks/pages/system-screen.tsx",
+          "type": "registry:file",
+          "target": "src/ui/niniworks/pages/system-screen.tsx"
+        },
+        {
+          "path": "src/ui/niniworks/pages/audit-screen.tsx",
+          "type": "registry:file",
+          "target": "src/ui/niniworks/pages/audit-screen.tsx"
+        },
+        {
+          "path": "src/ui/niniworks/pages/settings-screen.tsx",
+          "type": "registry:file",
+          "target": "src/ui/niniworks/pages/settings-screen.tsx"
+        },
+        {
+          "path": "src/ui/niniworks/pages/profile-screen.tsx",
+          "type": "registry:file",
+          "target": "src/ui/niniworks/pages/profile-screen.tsx"
+        },
+        {
+          "path": "src/ui/niniworks/pages/users-screen.tsx",
+          "type": "registry:file",
+          "target": "src/ui/niniworks/pages/users-screen.tsx"
+        }
       ]
     },
     {
@@ -141,15 +375,31 @@
       "type": "registry:block",
       "title": "Niniworks Grafik dan Dashboard",
       "description": "Kartu grafik Recharts (garis, batang, batang mendatar, donat, pie) dengan jenis grafik menurut bentuk data, pilihan jenis dan periode yang diingat per pengguna, tampilan tabel, tooltip, legenda, dan Dashboard kartu angka. Warna seri di tokens.css (--nw-series-*). Dampak bundel: Recharts menambah sekitar 130 KB gzip, hanya pada halaman yang memakai grafik (di demo: /dashboard/).",
-      "dependencies": ["lucide-react", "recharts", "react-is"],
+      "dependencies": [
+        "lucide-react",
+        "recharts",
+        "react-is"
+      ],
       "registryDependencies": [
         "https://template.niniworks.com/r/niniworks-base.json",
         "https://template.niniworks.com/r/form-kit.json"
       ],
       "files": [
-        { "path": "src/ui/niniworks/chart/chart-rules.ts", "type": "registry:file", "target": "src/ui/niniworks/chart/chart-rules.ts" },
-        { "path": "src/ui/niniworks/chart/chart-card.tsx", "type": "registry:file", "target": "src/ui/niniworks/chart/chart-card.tsx" },
-        { "path": "src/ui/niniworks/chart/dashboard.tsx", "type": "registry:file", "target": "src/ui/niniworks/chart/dashboard.tsx" }
+        {
+          "path": "src/ui/niniworks/chart/chart-rules.ts",
+          "type": "registry:file",
+          "target": "src/ui/niniworks/chart/chart-rules.ts"
+        },
+        {
+          "path": "src/ui/niniworks/chart/chart-card.tsx",
+          "type": "registry:file",
+          "target": "src/ui/niniworks/chart/chart-card.tsx"
+        },
+        {
+          "path": "src/ui/niniworks/chart/dashboard.tsx",
+          "type": "registry:file",
+          "target": "src/ui/niniworks/chart/dashboard.tsx"
+        }
       ]
     },
     {
@@ -157,7 +407,10 @@
       "type": "registry:block",
       "title": "Niniworks Laporan, Export Excel, dan Cetak",
       "description": "ReportScreen: periode, filter, angka ringkasan, grafik, tabel rinci, export Excel (exceljs 4.4.0, dimuat hanya saat tombol Export diketuk dan tidak masuk bundel halaman; sekitar 250 KB gzip sebagai potongan terpisah), dan cetak A4 tanpa sidebar, tombol, dan kredit Niniworks. Sel teks diawali = + - @ dinetralkan, angka tetap angka berformat rupiah, batas 10.000 baris.",
-      "dependencies": ["lucide-react", "exceljs"],
+      "dependencies": [
+        "lucide-react",
+        "exceljs"
+      ],
       "registryDependencies": [
         "https://template.niniworks.com/r/niniworks-base.json",
         "https://template.niniworks.com/r/data-table.json",
@@ -165,82 +418,45 @@
         "https://template.niniworks.com/r/chart.json"
       ],
       "files": [
-        { "path": "src/ui/niniworks/report/excel.ts", "type": "registry:file", "target": "src/ui/niniworks/report/excel.ts" },
-        { "path": "src/ui/niniworks/report/report-screen.tsx", "type": "registry:file", "target": "src/ui/niniworks/report/report-screen.tsx" },
-        { "path": "src/ui/niniworks/report/print.css", "type": "registry:file", "target": "src/ui/niniworks/report/print.css" }
-      ]
-    },
-    {
-      "name": "niniworks-all",
-      "type": "registry:block",
-      "title": "Niniworks Complete UI Kit",
-      "description": "Seluruh komponen, token, AppShell, DataTable, FormKit, dan Feedback Niniworks dalam satu perintah.",
-      "dependencies": ["lucide-react", "recharts", "react-is", "exceljs"],
-      "files": [
-        { "path": "src/ui/niniworks/tokens.css", "type": "registry:file", "target": "src/ui/niniworks/tokens.css" },
-        { "path": "src/ui/niniworks/fonts.ts", "type": "registry:file", "target": "src/ui/niniworks/fonts.ts" },
-        { "path": "src/ui/niniworks/cn.ts", "type": "registry:file", "target": "src/ui/niniworks/cn.ts" },
-        { "path": "src/ui/niniworks/gaya.ts", "type": "registry:file", "target": "src/ui/niniworks/gaya.ts" },
-        { "path": "src/ui/niniworks/format.ts", "type": "registry:file", "target": "src/ui/niniworks/format.ts" },
-        { "path": "src/ui/niniworks/table-logic.ts", "type": "registry:file", "target": "src/ui/niniworks/table-logic.ts" },
-        { "path": "src/ui/niniworks/button.tsx", "type": "registry:file", "target": "src/ui/niniworks/button.tsx" },
-        { "path": "src/ui/niniworks/badge.tsx", "type": "registry:file", "target": "src/ui/niniworks/badge.tsx" },
-        { "path": "src/ui/niniworks/card.tsx", "type": "registry:file", "target": "src/ui/niniworks/card.tsx" },
-        { "path": "src/ui/niniworks/states.tsx", "type": "registry:file", "target": "src/ui/niniworks/states.tsx" },
-        { "path": "src/ui/niniworks/accordion.tsx", "type": "registry:file", "target": "src/ui/niniworks/accordion.tsx" },
-        { "path": "src/ui/niniworks/tabs.tsx", "type": "registry:file", "target": "src/ui/niniworks/tabs.tsx" },
-        { "path": "src/ui/niniworks/input-rules.ts", "type": "registry:file", "target": "src/ui/niniworks/input-rules.ts" },
-        { "path": "src/ui/niniworks/form.tsx", "type": "registry:file", "target": "src/ui/niniworks/form.tsx" },
-        { "path": "src/ui/niniworks/secret-input.tsx", "type": "registry:file", "target": "src/ui/niniworks/secret-input.tsx" },
-        { "path": "src/ui/niniworks/form-kit.tsx", "type": "registry:file", "target": "src/ui/niniworks/form-kit.tsx" },
-        { "path": "src/ui/niniworks/overlay.tsx", "type": "registry:file", "target": "src/ui/niniworks/overlay.tsx" },
-        { "path": "src/ui/niniworks/toast.tsx", "type": "registry:file", "target": "src/ui/niniworks/toast.tsx" },
-        { "path": "src/ui/niniworks/confirm-dialog.tsx", "type": "registry:file", "target": "src/ui/niniworks/confirm-dialog.tsx" },
-        { "path": "src/ui/niniworks/back-close.ts", "type": "registry:file", "target": "src/ui/niniworks/back-close.ts" },
-        { "path": "src/ui/niniworks/form-overlay.tsx", "type": "registry:file", "target": "src/ui/niniworks/form-overlay.tsx" },
-        { "path": "src/ui/niniworks/breadcrumbs.tsx", "type": "registry:file", "target": "src/ui/niniworks/breadcrumbs.tsx" },
-        { "path": "src/ui/niniworks/url-state.ts", "type": "registry:file", "target": "src/ui/niniworks/url-state.ts" },
-        { "path": "src/ui/niniworks/brand-footer.tsx", "type": "registry:file", "target": "src/ui/niniworks/brand-footer.tsx" },
-        { "path": "src/ui/niniworks/copy.ts", "type": "registry:file", "target": "src/ui/niniworks/copy.ts" },
-        { "path": "src/ui/niniworks/identity.ts", "type": "registry:file", "target": "src/ui/niniworks/identity.ts" },
-        { "path": "src/ui/niniworks/nav-logic.ts", "type": "registry:file", "target": "src/ui/niniworks/nav-logic.ts" },
-        { "path": "src/ui/niniworks/topbar-menus.tsx", "type": "registry:file", "target": "src/ui/niniworks/topbar-menus.tsx" },
-        { "path": "src/ui/niniworks/app-shell.tsx", "type": "registry:file", "target": "src/ui/niniworks/app-shell.tsx" },
-        { "path": "src/ui/niniworks/data-table.tsx", "type": "registry:file", "target": "src/ui/niniworks/data-table.tsx" },
-        { "path": "src/ui/niniworks/auth/client.ts", "type": "registry:file", "target": "src/ui/niniworks/auth/client.ts" },
-        { "path": "src/ui/niniworks/auth/rules.ts", "type": "registry:file", "target": "src/ui/niniworks/auth/rules.ts" },
-        { "path": "src/ui/niniworks/auth/shared.tsx", "type": "registry:file", "target": "src/ui/niniworks/auth/shared.tsx" },
-        { "path": "src/ui/niniworks/auth/auth-layout.tsx", "type": "registry:file", "target": "src/ui/niniworks/auth/auth-layout.tsx" },
-        { "path": "src/ui/niniworks/auth/login-screen.tsx", "type": "registry:file", "target": "src/ui/niniworks/auth/login-screen.tsx" },
-        { "path": "src/ui/niniworks/auth/register-screen.tsx", "type": "registry:file", "target": "src/ui/niniworks/auth/register-screen.tsx" },
-        { "path": "src/ui/niniworks/auth/forgot-password-screen.tsx", "type": "registry:file", "target": "src/ui/niniworks/auth/forgot-password-screen.tsx" },
-        { "path": "src/ui/niniworks/auth/set-password-screen.tsx", "type": "registry:file", "target": "src/ui/niniworks/auth/set-password-screen.tsx" },
-        { "path": "src/ui/niniworks/auth/change-password-form.tsx", "type": "registry:file", "target": "src/ui/niniworks/auth/change-password-form.tsx" },
-        { "path": "src/ui/niniworks/pages/permissions.ts", "type": "registry:file", "target": "src/ui/niniworks/pages/permissions.ts" },
-        { "path": "src/ui/niniworks/pages/system-screen.tsx", "type": "registry:file", "target": "src/ui/niniworks/pages/system-screen.tsx" },
-        { "path": "src/ui/niniworks/pages/audit-screen.tsx", "type": "registry:file", "target": "src/ui/niniworks/pages/audit-screen.tsx" },
-        { "path": "src/ui/niniworks/pages/settings-screen.tsx", "type": "registry:file", "target": "src/ui/niniworks/pages/settings-screen.tsx" },
-        { "path": "src/ui/niniworks/pages/profile-screen.tsx", "type": "registry:file", "target": "src/ui/niniworks/pages/profile-screen.tsx" },
-        { "path": "src/ui/niniworks/pages/users-screen.tsx", "type": "registry:file", "target": "src/ui/niniworks/pages/users-screen.tsx" },
-        { "path": "src/ui/niniworks/chart/chart-rules.ts", "type": "registry:file", "target": "src/ui/niniworks/chart/chart-rules.ts" },
-        { "path": "src/ui/niniworks/chart/chart-card.tsx", "type": "registry:file", "target": "src/ui/niniworks/chart/chart-card.tsx" },
-        { "path": "src/ui/niniworks/chart/dashboard.tsx", "type": "registry:file", "target": "src/ui/niniworks/chart/dashboard.tsx" },
-        { "path": "src/ui/niniworks/report/excel.ts", "type": "registry:file", "target": "src/ui/niniworks/report/excel.ts" },
-        { "path": "src/ui/niniworks/report/report-screen.tsx", "type": "registry:file", "target": "src/ui/niniworks/report/report-screen.tsx" },
-        { "path": "src/ui/niniworks/report/print.css", "type": "registry:file", "target": "src/ui/niniworks/report/print.css" },
-        { "path": "src/ui/niniworks/index.ts", "type": "registry:file", "target": "src/ui/niniworks/index.ts" }
+        {
+          "path": "src/ui/niniworks/report/excel.ts",
+          "type": "registry:file",
+          "target": "src/ui/niniworks/report/excel.ts"
+        },
+        {
+          "path": "src/ui/niniworks/report/report-screen.tsx",
+          "type": "registry:file",
+          "target": "src/ui/niniworks/report/report-screen.tsx"
+        },
+        {
+          "path": "src/ui/niniworks/report/print.css",
+          "type": "registry:file",
+          "target": "src/ui/niniworks/report/print.css"
+        }
       ]
     },
     {
       "name": "email",
       "type": "registry:block",
       "title": "Niniworks Email",
-      "description": "Template email Bahasa Indonesia (undangan, OTP, password berubah, akun, notifikasi) dan pengirim SMTP (server-only, jangan diimpor dari komponen klien).",
-      "dependencies": ["nodemailer"],
-      "devDependencies": ["@types/nodemailer"],
+      "description": "Template email Bahasa Indonesia (undangan, OTP, password berubah, akun, notifikasi) dan pengirim SMTP (server-only, jangan diimpor dari komponen klien). Server-only.",
+      "dependencies": [
+        "nodemailer"
+      ],
+      "devDependencies": [
+        "@types/nodemailer"
+      ],
       "files": [
-        { "path": "src/ui/niniworks/email/templates.ts", "type": "registry:file", "target": "src/ui/niniworks/email/templates.ts" },
-        { "path": "src/ui/niniworks/email/send.ts", "type": "registry:file", "target": "src/ui/niniworks/email/send.ts" }
+        {
+          "path": "src/ui/niniworks/email/templates.ts",
+          "type": "registry:file",
+          "target": "src/ui/niniworks/email/templates.ts"
+        },
+        {
+          "path": "src/ui/niniworks/email/send.ts",
+          "type": "registry:file",
+          "target": "src/ui/niniworks/email/send.ts"
+        }
       ]
     },
     {
@@ -248,21 +464,428 @@
       "type": "registry:block",
       "title": "Niniworks Auth Server",
       "description": "Server auth untuk aplikasi nyata: Better Auth (username + OTP email), pembatas percobaan, alur login, register, lupa password, link undangan/reset, dan skema Drizzle PostgreSQL. Hanya server; tidak dipakai situs demo. WAJIB dipasangi batas per IP di Nginx/Cloudflare; pembatas bawaan hanya di memori.",
-      "dependencies": ["better-auth", "drizzle-orm", "zod"],
+      "dependencies": [
+        "better-auth",
+        "drizzle-orm",
+        "zod"
+      ],
       "registryDependencies": [
         "https://template.niniworks.com/r/auth.json",
         "https://template.niniworks.com/r/email.json",
         "https://template.niniworks.com/r/pages.json"
       ],
       "files": [
-        { "path": "src/ui/niniworks/auth/server/auth.ts", "type": "registry:file", "target": "src/ui/niniworks/auth/server/auth.ts" },
-        { "path": "src/ui/niniworks/auth/server/identity.ts", "type": "registry:file", "target": "src/ui/niniworks/auth/server/identity.ts" },
-        { "path": "src/ui/niniworks/auth/server/limiter.ts", "type": "registry:file", "target": "src/ui/niniworks/auth/server/limiter.ts" },
-        { "path": "src/ui/niniworks/auth/server/links.ts", "type": "registry:file", "target": "src/ui/niniworks/auth/server/links.ts" },
-        { "path": "src/ui/niniworks/auth/server/flows.ts", "type": "registry:file", "target": "src/ui/niniworks/auth/server/flows.ts" },
-        { "path": "src/ui/niniworks/auth/server/schema.ts", "type": "registry:file", "target": "src/ui/niniworks/auth/server/schema.ts" },
-        { "path": "src/ui/niniworks/auth/server/admin-actions.ts", "type": "registry:file", "target": "src/ui/niniworks/auth/server/admin-actions.ts" },
-        { "path": "src/ui/niniworks/auth/server/actions.template.ts", "type": "registry:file", "target": "src/ui/niniworks/auth/server/actions.template.ts" }
+        {
+          "path": "src/ui/niniworks/auth/server/auth.ts",
+          "type": "registry:file",
+          "target": "src/ui/niniworks/auth/server/auth.ts"
+        },
+        {
+          "path": "src/ui/niniworks/auth/server/identity.ts",
+          "type": "registry:file",
+          "target": "src/ui/niniworks/auth/server/identity.ts"
+        },
+        {
+          "path": "src/ui/niniworks/auth/server/limiter.ts",
+          "type": "registry:file",
+          "target": "src/ui/niniworks/auth/server/limiter.ts"
+        },
+        {
+          "path": "src/ui/niniworks/auth/server/links.ts",
+          "type": "registry:file",
+          "target": "src/ui/niniworks/auth/server/links.ts"
+        },
+        {
+          "path": "src/ui/niniworks/auth/server/flows.ts",
+          "type": "registry:file",
+          "target": "src/ui/niniworks/auth/server/flows.ts"
+        },
+        {
+          "path": "src/ui/niniworks/auth/server/schema.ts",
+          "type": "registry:file",
+          "target": "src/ui/niniworks/auth/server/schema.ts"
+        },
+        {
+          "path": "src/ui/niniworks/auth/server/admin-actions.ts",
+          "type": "registry:file",
+          "target": "src/ui/niniworks/auth/server/admin-actions.ts"
+        },
+        {
+          "path": "src/ui/niniworks/auth/server/actions.template.ts",
+          "type": "registry:file",
+          "target": "src/ui/niniworks/auth/server/actions.template.ts"
+        }
+      ]
+    },
+    {
+      "name": "niniworks-all",
+      "type": "registry:block",
+      "title": "Niniworks Complete UI Kit",
+      "description": "Seluruh kit Niniworks dalam satu perintah: token, komponen, FormKit, Feedback, AppShell, DataTable, Auth, Halaman wajib, Grafik, Laporan, Email, dan Auth Server (Better Auth + Drizzle), beserta README.md kontrak pemasangan. Baca src/ui/niniworks/README.md sesudah pasang: WAJIB batas per IP di Nginx/Cloudflare untuk auth-server, izin di layar bukan keamanan, data-gaya pada <html>, dan berkas server-only jangan diimpor dari komponen klien.",
+      "dependencies": [
+        "lucide-react",
+        "recharts",
+        "react-is",
+        "exceljs",
+        "nodemailer",
+        "better-auth",
+        "drizzle-orm",
+        "zod"
+      ],
+      "files": [
+        {
+          "path": "src/ui/niniworks/tokens.css",
+          "type": "registry:file",
+          "target": "src/ui/niniworks/tokens.css"
+        },
+        {
+          "path": "src/ui/niniworks/fonts.ts",
+          "type": "registry:file",
+          "target": "src/ui/niniworks/fonts.ts"
+        },
+        {
+          "path": "src/ui/niniworks/cn.ts",
+          "type": "registry:file",
+          "target": "src/ui/niniworks/cn.ts"
+        },
+        {
+          "path": "src/ui/niniworks/gaya.ts",
+          "type": "registry:file",
+          "target": "src/ui/niniworks/gaya.ts"
+        },
+        {
+          "path": "src/ui/niniworks/format.ts",
+          "type": "registry:file",
+          "target": "src/ui/niniworks/format.ts"
+        },
+        {
+          "path": "src/ui/niniworks/button.tsx",
+          "type": "registry:file",
+          "target": "src/ui/niniworks/button.tsx"
+        },
+        {
+          "path": "src/ui/niniworks/badge.tsx",
+          "type": "registry:file",
+          "target": "src/ui/niniworks/badge.tsx"
+        },
+        {
+          "path": "src/ui/niniworks/card.tsx",
+          "type": "registry:file",
+          "target": "src/ui/niniworks/card.tsx"
+        },
+        {
+          "path": "src/ui/niniworks/states.tsx",
+          "type": "registry:file",
+          "target": "src/ui/niniworks/states.tsx"
+        },
+        {
+          "path": "src/ui/niniworks/accordion.tsx",
+          "type": "registry:file",
+          "target": "src/ui/niniworks/accordion.tsx"
+        },
+        {
+          "path": "src/ui/niniworks/tabs.tsx",
+          "type": "registry:file",
+          "target": "src/ui/niniworks/tabs.tsx"
+        },
+        {
+          "path": "src/ui/niniworks/brand-footer.tsx",
+          "type": "registry:file",
+          "target": "src/ui/niniworks/brand-footer.tsx"
+        },
+        {
+          "path": "src/ui/niniworks/copy.ts",
+          "type": "registry:file",
+          "target": "src/ui/niniworks/copy.ts"
+        },
+        {
+          "path": "src/ui/niniworks/identity.ts",
+          "type": "registry:file",
+          "target": "src/ui/niniworks/identity.ts"
+        },
+        {
+          "path": "src/ui/niniworks/README.md",
+          "type": "registry:file",
+          "target": "src/ui/niniworks/README.md"
+        },
+        {
+          "path": "src/ui/niniworks/brand/assets.ts",
+          "type": "registry:file",
+          "target": "src/ui/niniworks/brand/assets.ts"
+        },
+        {
+          "path": "src/ui/niniworks/brand/icon-route.ts",
+          "type": "registry:file",
+          "target": "src/app/icon.png/route.ts"
+        },
+        {
+          "path": "src/ui/niniworks/brand/apple-icon-route.ts",
+          "type": "registry:file",
+          "target": "src/app/apple-icon.png/route.ts"
+        },
+        {
+          "path": "src/ui/niniworks/brand/og-image-route.ts",
+          "type": "registry:file",
+          "target": "src/app/brand/og-image.png/route.ts"
+        },
+        {
+          "path": "src/ui/niniworks/brand/logo-route.ts",
+          "type": "registry:file",
+          "target": "src/app/brand/niniworks-logo.png/route.ts"
+        },
+        {
+          "path": "src/ui/niniworks/brand/logo-white-route.ts",
+          "type": "registry:file",
+          "target": "src/app/brand/niniworks-logo-white.png/route.ts"
+        },
+        {
+          "path": "src/ui/niniworks/brand/logo-orange-route.ts",
+          "type": "registry:file",
+          "target": "src/app/brand/niniworks-logo-orange.png/route.ts"
+        },
+        {
+          "path": "src/ui/niniworks/nav-logic.ts",
+          "type": "registry:file",
+          "target": "src/ui/niniworks/nav-logic.ts"
+        },
+        {
+          "path": "src/ui/niniworks/topbar-menus.tsx",
+          "type": "registry:file",
+          "target": "src/ui/niniworks/topbar-menus.tsx"
+        },
+        {
+          "path": "src/ui/niniworks/app-shell.tsx",
+          "type": "registry:file",
+          "target": "src/ui/niniworks/app-shell.tsx"
+        },
+        {
+          "path": "src/ui/niniworks/breadcrumbs.tsx",
+          "type": "registry:file",
+          "target": "src/ui/niniworks/breadcrumbs.tsx"
+        },
+        {
+          "path": "src/ui/niniworks/table-logic.ts",
+          "type": "registry:file",
+          "target": "src/ui/niniworks/table-logic.ts"
+        },
+        {
+          "path": "src/ui/niniworks/data-table.tsx",
+          "type": "registry:file",
+          "target": "src/ui/niniworks/data-table.tsx"
+        },
+        {
+          "path": "src/ui/niniworks/url-state.ts",
+          "type": "registry:file",
+          "target": "src/ui/niniworks/url-state.ts"
+        },
+        {
+          "path": "src/ui/niniworks/input-rules.ts",
+          "type": "registry:file",
+          "target": "src/ui/niniworks/input-rules.ts"
+        },
+        {
+          "path": "src/ui/niniworks/form.tsx",
+          "type": "registry:file",
+          "target": "src/ui/niniworks/form.tsx"
+        },
+        {
+          "path": "src/ui/niniworks/secret-input.tsx",
+          "type": "registry:file",
+          "target": "src/ui/niniworks/secret-input.tsx"
+        },
+        {
+          "path": "src/ui/niniworks/form-kit.tsx",
+          "type": "registry:file",
+          "target": "src/ui/niniworks/form-kit.tsx"
+        },
+        {
+          "path": "src/ui/niniworks/overlay.tsx",
+          "type": "registry:file",
+          "target": "src/ui/niniworks/overlay.tsx"
+        },
+        {
+          "path": "src/ui/niniworks/toast.tsx",
+          "type": "registry:file",
+          "target": "src/ui/niniworks/toast.tsx"
+        },
+        {
+          "path": "src/ui/niniworks/confirm-dialog.tsx",
+          "type": "registry:file",
+          "target": "src/ui/niniworks/confirm-dialog.tsx"
+        },
+        {
+          "path": "src/ui/niniworks/back-close.ts",
+          "type": "registry:file",
+          "target": "src/ui/niniworks/back-close.ts"
+        },
+        {
+          "path": "src/ui/niniworks/form-overlay.tsx",
+          "type": "registry:file",
+          "target": "src/ui/niniworks/form-overlay.tsx"
+        },
+        {
+          "path": "src/ui/niniworks/auth/client.ts",
+          "type": "registry:file",
+          "target": "src/ui/niniworks/auth/client.ts"
+        },
+        {
+          "path": "src/ui/niniworks/auth/rules.ts",
+          "type": "registry:file",
+          "target": "src/ui/niniworks/auth/rules.ts"
+        },
+        {
+          "path": "src/ui/niniworks/auth/shared.tsx",
+          "type": "registry:file",
+          "target": "src/ui/niniworks/auth/shared.tsx"
+        },
+        {
+          "path": "src/ui/niniworks/auth/auth-layout.tsx",
+          "type": "registry:file",
+          "target": "src/ui/niniworks/auth/auth-layout.tsx"
+        },
+        {
+          "path": "src/ui/niniworks/auth/login-screen.tsx",
+          "type": "registry:file",
+          "target": "src/ui/niniworks/auth/login-screen.tsx"
+        },
+        {
+          "path": "src/ui/niniworks/auth/register-screen.tsx",
+          "type": "registry:file",
+          "target": "src/ui/niniworks/auth/register-screen.tsx"
+        },
+        {
+          "path": "src/ui/niniworks/auth/forgot-password-screen.tsx",
+          "type": "registry:file",
+          "target": "src/ui/niniworks/auth/forgot-password-screen.tsx"
+        },
+        {
+          "path": "src/ui/niniworks/auth/set-password-screen.tsx",
+          "type": "registry:file",
+          "target": "src/ui/niniworks/auth/set-password-screen.tsx"
+        },
+        {
+          "path": "src/ui/niniworks/auth/change-password-form.tsx",
+          "type": "registry:file",
+          "target": "src/ui/niniworks/auth/change-password-form.tsx"
+        },
+        {
+          "path": "src/ui/niniworks/pages/permissions.ts",
+          "type": "registry:file",
+          "target": "src/ui/niniworks/pages/permissions.ts"
+        },
+        {
+          "path": "src/ui/niniworks/pages/system-screen.tsx",
+          "type": "registry:file",
+          "target": "src/ui/niniworks/pages/system-screen.tsx"
+        },
+        {
+          "path": "src/ui/niniworks/pages/audit-screen.tsx",
+          "type": "registry:file",
+          "target": "src/ui/niniworks/pages/audit-screen.tsx"
+        },
+        {
+          "path": "src/ui/niniworks/pages/settings-screen.tsx",
+          "type": "registry:file",
+          "target": "src/ui/niniworks/pages/settings-screen.tsx"
+        },
+        {
+          "path": "src/ui/niniworks/pages/profile-screen.tsx",
+          "type": "registry:file",
+          "target": "src/ui/niniworks/pages/profile-screen.tsx"
+        },
+        {
+          "path": "src/ui/niniworks/pages/users-screen.tsx",
+          "type": "registry:file",
+          "target": "src/ui/niniworks/pages/users-screen.tsx"
+        },
+        {
+          "path": "src/ui/niniworks/chart/chart-rules.ts",
+          "type": "registry:file",
+          "target": "src/ui/niniworks/chart/chart-rules.ts"
+        },
+        {
+          "path": "src/ui/niniworks/chart/chart-card.tsx",
+          "type": "registry:file",
+          "target": "src/ui/niniworks/chart/chart-card.tsx"
+        },
+        {
+          "path": "src/ui/niniworks/chart/dashboard.tsx",
+          "type": "registry:file",
+          "target": "src/ui/niniworks/chart/dashboard.tsx"
+        },
+        {
+          "path": "src/ui/niniworks/report/excel.ts",
+          "type": "registry:file",
+          "target": "src/ui/niniworks/report/excel.ts"
+        },
+        {
+          "path": "src/ui/niniworks/report/report-screen.tsx",
+          "type": "registry:file",
+          "target": "src/ui/niniworks/report/report-screen.tsx"
+        },
+        {
+          "path": "src/ui/niniworks/report/print.css",
+          "type": "registry:file",
+          "target": "src/ui/niniworks/report/print.css"
+        },
+        {
+          "path": "src/ui/niniworks/email/templates.ts",
+          "type": "registry:file",
+          "target": "src/ui/niniworks/email/templates.ts"
+        },
+        {
+          "path": "src/ui/niniworks/email/send.ts",
+          "type": "registry:file",
+          "target": "src/ui/niniworks/email/send.ts"
+        },
+        {
+          "path": "src/ui/niniworks/auth/server/auth.ts",
+          "type": "registry:file",
+          "target": "src/ui/niniworks/auth/server/auth.ts"
+        },
+        {
+          "path": "src/ui/niniworks/auth/server/identity.ts",
+          "type": "registry:file",
+          "target": "src/ui/niniworks/auth/server/identity.ts"
+        },
+        {
+          "path": "src/ui/niniworks/auth/server/limiter.ts",
+          "type": "registry:file",
+          "target": "src/ui/niniworks/auth/server/limiter.ts"
+        },
+        {
+          "path": "src/ui/niniworks/auth/server/links.ts",
+          "type": "registry:file",
+          "target": "src/ui/niniworks/auth/server/links.ts"
+        },
+        {
+          "path": "src/ui/niniworks/auth/server/flows.ts",
+          "type": "registry:file",
+          "target": "src/ui/niniworks/auth/server/flows.ts"
+        },
+        {
+          "path": "src/ui/niniworks/auth/server/schema.ts",
+          "type": "registry:file",
+          "target": "src/ui/niniworks/auth/server/schema.ts"
+        },
+        {
+          "path": "src/ui/niniworks/auth/server/admin-actions.ts",
+          "type": "registry:file",
+          "target": "src/ui/niniworks/auth/server/admin-actions.ts"
+        },
+        {
+          "path": "src/ui/niniworks/auth/server/actions.template.ts",
+          "type": "registry:file",
+          "target": "src/ui/niniworks/auth/server/actions.template.ts"
+        },
+        {
+          "path": "src/ui/niniworks/index.ts",
+          "type": "registry:file",
+          "target": "src/ui/niniworks/index.ts"
+        }
+      ],
+      "devDependencies": [
+        "@types/nodemailer"
       ]
     }
   ]

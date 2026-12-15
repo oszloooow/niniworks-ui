@@ -9,6 +9,7 @@
     "lint": "eslint",
     "test": "vitest run",
     "registry:build": "shadcn build",
+    "test:install": "node scripts/install-test.mjs",
     "test:ui": "playwright test",
     "test:ui:update": "playwright test --update-snapshots"
   },
