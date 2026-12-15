@@ -52,3 +52,34 @@ test("Tab ke nominal menyeleksi semua, ketikan mengganti nilai lama", async ({ p
   await page.keyboard.type("750");
   await expect(page.getByRole("textbox", { name: "Nominal" })).toHaveValue("750");
 });
+
+test("desimal diketik satu per satu: titik ribuan dan titik desimal", async ({ page }) => {
+  const jumlah = page.getByRole("textbox", { name: "Jumlah" });
+  for (const [ketik, hasil] of [
+    ["1.500", "1.500"],
+    ["1.5", "1,5"],
+    ["0.500", "0,5"],
+    ["2,123456789", "2,123457"],
+  ]) {
+    await jumlah.focus();
+    await jumlah.fill("");
+    await jumlah.pressSequentially(ketik);
+    await expect(jumlah).toHaveValue(ketik);
+    await jumlah.blur();
+    await expect(jumlah).toHaveValue(hasil);
+  }
+});
+
+test("nominal: format Inggris, diketik satu per satu maupun ditempel", async ({ page }) => {
+  const nominal = page.getByRole("textbox", { name: "Nominal" });
+  for (const teks of ["1500000.00", "1,500,000.00", "1,500,000", "1.500.000,00"]) {
+    for (const cara of ["ketik", "tempel"]) {
+      await nominal.focus();
+      await nominal.fill("");
+      if (cara === "ketik") await nominal.pressSequentially(teks);
+      else await nominal.fill(teks);
+      await nominal.blur();
+      await expect(nominal, `${cara} ${teks}`).toHaveValue("1.500.000");
+    }
+  }
+});

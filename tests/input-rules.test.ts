@@ -58,3 +58,31 @@ describe("normalisasi", () => {
     expect(sanitizeOtp("1234567")).toBe("123456");
   });
 });
+
+describe("tempelan format lain", () => {
+  it("desimal: satu titik tanpa koma adalah desimal, kecuali pola ribuan", () => {
+    expect(parseDecimal("1.5")).toBe(1.5);
+    expect(parseDecimal("12.25")).toBe(12.25);
+    expect(parseDecimal("1.2345")).toBe(1.2345);
+    expect(parseDecimal("0.500")).toBe(0.5);
+    expect(parseDecimal(".500")).toBe(0.5);
+    expect(parseDecimal("1.500")).toBe(1500);
+    expect(parseDecimal("1.234,5")).toBe(1234.5);
+    expect(parseDecimal("1.000.000")).toBe(1000000);
+  });
+
+  it("rupiah: format Inggris tidak merusak nilai", () => {
+    expect(parseMoney("1500000.00")).toBe(1500000);
+    expect(parseMoney("1,500,000.00")).toBe(1500000);
+    expect(parseMoney("1,500,000")).toBe(1500000);
+    expect(parseMoney("IDR 1,500,000.00")).toBe(1500000);
+    expect(parseMoney("-1,500,000.00", { allowNegative: true })).toBe(-1500000);
+    expect(parseMoney("1.500.000,00")).toBe(1500000);
+    expect(parseMoney("Rp 5.000,-")).toBe(5000);
+    expect(parseMoney("Rp.50")).toBe(50);
+    expect(parseMoney("1.500")).toBe(1500);
+    expect(parseMoney("1500,00")).toBe(1500);
+    // Sen tidak pernah 3 angka, jadi koma di sini pemisah ribuan.
+    expect(parseMoney("500,000")).toBe(500000);
+  });
+});

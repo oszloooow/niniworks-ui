@@ -311,9 +311,9 @@ export function MoneyInput({ allowNegative, placeholder = "0", ...props }: Money
   );
 }
 
-const desimal = new Intl.NumberFormat("id-ID", { maximumFractionDigits: 20 });
+const desimal = new Intl.NumberFormat("id-ID", { maximumFractionDigits: 6 });
 const desimalPolos = new Intl.NumberFormat("id-ID", {
-  maximumFractionDigits: 20,
+  maximumFractionDigits: 6,
   useGrouping: false,
 });
 
