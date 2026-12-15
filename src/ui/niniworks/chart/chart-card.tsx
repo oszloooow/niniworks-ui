@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useId, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import {
   Bar,
   BarChart,
@@ -33,6 +33,7 @@ import {
   foldSeries,
   foldSlices,
   parseStoredChoice,
+  periodToNotify,
   readChartChoice,
   resolveKind,
   seriesColor,
@@ -140,11 +141,12 @@ export function ChartCard({
   description,
   emptyHint = "Pilih periode lain, atau tunggu sampai ada transaksi.",
 }: ChartCardProps) {
-  const uid = useId();
   const [storedKind, setStoredKind] = useState<string | null>(null);
   const [period, setPeriod] = useState<Period>(defaultPeriod);
   const [view, setView] = useState<"grafik" | "tabel">("grafik");
-  const restored = useRef(false);
+  // Sampai pilihan tersimpan dibaca, kartu menampilkan kerangka supaya tidak berkedip
+  // dengan jenis atau periode bawaan.
+  const [ready, setReady] = useState(false);
   const notify = useRef(onPeriodChange);
   useEffect(() => {
     notify.current = onPeriodChange;
@@ -157,14 +159,13 @@ export function ChartCard({
       saved = parseStoredChoice(localStorage.getItem(chartStorageKey(userId, id)));
     } catch {}
     const choice = readChartChoice(id, new URLSearchParams(window.location.search), saved);
-    restored.current = true;
-    if (choice.kind) setStoredKind(choice.kind); // eslint-disable-line react-hooks/set-state-in-effect
-    if (choice.period) {
-      setPeriod(choice.period);
-      notify.current?.(choice.period);
-    } else {
-      notify.current?.(defaultPeriod);
-    }
+    /* eslint-disable react-hooks/set-state-in-effect */
+    if (choice.kind) setStoredKind(choice.kind);
+    if (choice.period) setPeriod(choice.period);
+    setReady(true);
+    /* eslint-enable react-hooks/set-state-in-effect */
+    const changed = periodToNotify(choice.period, defaultPeriod);
+    if (changed) notify.current?.(changed);
   }, [id, userId, defaultPeriod]);
 
   function persist(kind: ChartKind, p: Period) {
@@ -240,7 +241,7 @@ export function ChartCard({
   );
 
   let body;
-  if (state === "loading") {
+  if (state === "loading" || !ready) {
     body = (
       <div role="status" aria-label={`Memuat ${title}`}>
         <Skeleton className="h-64 w-full" />
@@ -274,7 +275,7 @@ export function ChartCard({
 
   return (
     <Card className="flex flex-col" >
-      <CardHeader title={<span id={`${uid}-t`}>{title}</span>} description={description} actions={controls} />
+      <CardHeader title={title} description={description} actions={controls} />
       {body}
     </Card>
   );
@@ -377,8 +378,8 @@ function ChartBody({
                 isAnimationActive={false}
                
               >
-                {slices.map((s) => (
-                  <Cell key={s.label} fill={seriesColor(s.colorIndex)} />
+                {slices.map((s, i) => (
+                  <Cell key={`${i}-${s.label}`} fill={seriesColor(s.colorIndex)} />
                 ))}
               </Pie>
               {tip}
@@ -392,8 +393,8 @@ function ChartBody({
           )}
         </div>
         <ul className="w-full min-w-0 space-y-1 text-sm" aria-label="Rincian bagian">
-          {slices.map((s) => (
-            <li key={s.label} tabIndex={0} className="flex min-h-11 items-center gap-2 rounded-control px-1 text-ink">
+          {slices.map((s, i) => (
+            <li key={`${i}-${s.label}`} className="flex min-h-11 items-center gap-2 px-1 text-ink">
               <span aria-hidden className="h-2.5 w-2.5 shrink-0 rounded-sm" style={{ background: seriesColor(s.colorIndex) }} />
               <span className="min-w-0 flex-1 break-words">{s.label}</span>
               <span className="shrink-0 pl-2 text-right font-semibold tabular-nums">{fmt(unit, s.value)}</span>
@@ -423,7 +424,7 @@ function ChartBody({
             {tip}
             {series.map((s, i) => (
               <Bar key={s.key} dataKey={s.key} name={s.name} fill={seriesColor(i)} radius={[0, 4, 4, 0]} maxBarSize={20} isAnimationActive={false}>
-                {data?.map((r) => <Cell key={r.label} fill={seriesColor(r.colorIndex)} />)}
+                {data?.map((r, i) => <Cell key={`${i}-${r.label}`} fill={seriesColor(r.colorIndex)} />)}
               </Bar>
             ))}
           </BarChart>

@@ -55,6 +55,5 @@ test("dashboard: tanpa scroll ke samping dan tanpa error konsol di 320-2560px", 
     await page.setViewportSize({ width: w, height: h });
     await expectCleanLayout(page, `${w}x${h}`);
   }
-  // React #418 (hydration) muncul di semua halaman demo sejak sebelum Task 14 (DemoShell/AppShell); bukan dari grafik.
-  expect(errors.filter((e) => !e.includes("#418"))).toEqual([]);
+  expect(errors).toEqual([]);
 });

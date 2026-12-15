@@ -8,6 +8,7 @@ import {
   useMemo,
   useRef,
   useState,
+  useSyncExternalStore,
   type ReactNode,
 } from "react";
 import { createPortal } from "react-dom";
@@ -52,6 +53,8 @@ const toneUi = {
   warning: { Icon: AlertTriangle, cls: "text-warning" },
   info: { Icon: Info, cls: "text-info" },
 } as const;
+
+const noopSubscribe = () => () => {};
 
 export function ToastProvider({ children }: { children: ReactNode }) {
   const [items, setItems] = useState<ToastItem[]>([]);
@@ -156,7 +159,10 @@ export function ToastProvider({ children }: { children: ReactNode }) {
 
   const api = useMemo(() => ({ toast }), [toast]);
   const live = dialogs.filter((d) => d.isConnected && d.open);
-  const host = live.at(-1) ?? (typeof document === "undefined" ? null : document.body);
+  // Server dan render hidrasi pertama tidak punya document: portal baru dipasang setelah mount,
+  // kalau tidak HTML server dan klien berbeda (React #418).
+  const mounted = useSyncExternalStore(noopSubscribe, () => true, () => false);
+  const host = mounted ? (live.at(-1) ?? document.body) : null;
 
   return (
     <ToastContext.Provider value={api}>

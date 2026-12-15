@@ -32,7 +32,7 @@ export interface SliceRow {
   value: number;
 }
 export interface Slice extends SliceRow {
-  /** Posisi data aslinya, supaya warna mengikuti data dan bukan peringkat. -1 = Lainnya. */
+  /** Indeks warna seri. Tanpa lipat = posisi data; setelah dilipat = urutan nilai 0..N-2, supaya hanya Lainnya yang abu-abu. -1 = Lainnya. */
   colorIndex: number;
 }
 
@@ -47,7 +47,7 @@ export function foldSlices(rows: SliceRow[], max: number = MAX_SLICES): Slice[] 
   const indexed = rows.map((r, i) => ({ ...r, colorIndex: i }));
   if (indexed.length <= max) return indexed;
   const sorted = [...indexed].sort((a, b) => b.value - a.value);
-  const kept = sorted.slice(0, max - 1);
+  const kept = sorted.slice(0, max - 1).map((r, i) => ({ ...r, colorIndex: i }));
   const rest = sorted.slice(max - 1);
   return [...kept, { label: OTHER_LABEL, value: rest.reduce((s, r) => s + r.value, 0), colorIndex: -1 }];
 }
@@ -137,4 +137,9 @@ export function parseStoredChoice(raw: string | null): ChartChoice | null {
   } catch {
     return null;
   }
+}
+
+/** Periode yang perlu diberitahukan ke induk setelah pilihan dipulihkan; null bila tidak berubah dari bawaan. */
+export function periodToNotify(restored: Period | null, defaultPeriod: Period): Period | null {
+  return restored && restored !== defaultPeriod ? restored : null;
 }

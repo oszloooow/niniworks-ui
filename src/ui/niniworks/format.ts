@@ -1,14 +1,13 @@
-const rupiah = new Intl.NumberFormat("id-ID", {
-  style: "currency",
-  currency: "IDR",
-  maximumFractionDigits: 0,
-});
+// Mata uang disusun sendiri: Intl style "currency" berbeda antar mesin (Safari/WebKit menulis
+// "Rp1.500.000" tanpa spasi, Node "Rp 1.500.000"), dan selisih itu merusak hidrasi.
+const rupiahAngka = new Intl.NumberFormat("id-ID", { maximumFractionDigits: 0 });
 const angka = new Intl.NumberFormat("id-ID", { maximumFractionDigits: 3 });
 
 /** 1500000 -> "Rp 1.500.000" */
 export function formatRupiah(n: number | null | undefined): string {
   if (n === null || n === undefined || Number.isNaN(n)) return "-";
-  return rupiah.format(n).replace(/\u00a0/g, " ");
+  const abs = rupiahAngka.format(Math.abs(Math.round(n)));
+  return `${n < 0 && abs !== "0" ? "-" : ""}Rp ${abs}`;
 }
 
 /** 1500000 -> "1.500.000" */

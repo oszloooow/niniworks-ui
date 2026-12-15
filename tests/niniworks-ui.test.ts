@@ -70,6 +70,11 @@ describe("format helpers", () => {
   it("formats and parses Indonesian currency and numbers", () => {
     expect(formatRupiah(1500000)).toBe("Rp 1.500.000");
     expect(formatRupiah(null)).toBe("-");
+    // Sama di semua mesin (Safari menulis "Rp1.500.000" bila memakai Intl currency).
+    expect(formatRupiah(-1200)).toBe("-Rp 1.200");
+    expect(formatRupiah(0)).toBe("Rp 0");
+    expect(formatRupiah(-0.2)).toBe("Rp 0");
+    expect(formatRupiah(1_250_000_000_000)).toBe("Rp 1.250.000.000.000");
     expect(formatAngka(1500000)).toBe("1.500.000");
     expect(parseAngka("Rp 1.500.000")).toBe(1500000);
     expect(parseAngka("")).toBeNull();

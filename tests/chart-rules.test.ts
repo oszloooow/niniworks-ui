@@ -5,6 +5,7 @@ import {
   compactNumber,
   foldSeries,
   foldSlices,
+  periodToNotify,
   readChartChoice,
   resolveKind,
   seriesColor,
@@ -42,10 +43,26 @@ describe("foldSlices", () => {
     expect(out[4].label).toBe("Lainnya");
     expect(out.reduce((s, r) => s + r.value, 0)).toBe(rows.reduce((s, r) => s + r.value, 0));
   });
-  it("warna mengikuti data, bukan peringkat: indeks warna = posisi asli", () => {
+  it("irisan yang tampil mendapat warna 1..N-1 menurut urutan nilai, Lainnya -1", () => {
     const out = foldSlices(rows);
-    expect(out[0]).toMatchObject({ label: "K8", colorIndex: 7 });
+    expect(out[0]).toMatchObject({ label: "K8", colorIndex: 0 });
+    expect(out[3]).toMatchObject({ label: "K5", colorIndex: 3 });
     expect(out[4].colorIndex).toBe(-1);
+  });
+  it("yang muat tanpa lipat: warna tetap mengikuti posisi data", () => {
+    const out = foldSlices(rows.slice(0, 3));
+    expect(out.map((r) => [r.label, r.colorIndex])).toEqual([["K1", 0], ["K2", 1], ["K3", 2]]);
+  });
+  it.each([12, 20])("%i baris: semua irisan yang tampil berwarna beda, hanya Lainnya abu-abu", (n) => {
+    const many = Array.from({ length: n }, (_, i) => ({ label: `K${i}`, value: i + 1 }));
+    for (const max of [5, 8]) {
+      const out = foldSlices(many, max);
+      const colors = out.map((r) => seriesColor(r.colorIndex));
+      expect(new Set(colors).size).toBe(out.length);
+      expect(colors.filter((c) => c === "var(--nw-series-other)")).toHaveLength(1);
+      expect(out.at(-1)!.label).toBe("Lainnya");
+      expect(out.slice(0, -1).map((r) => r.colorIndex)).toEqual(out.slice(0, -1).map((_, i) => i));
+    }
   });
   it("tidak melipat bila muat", () => {
     expect(foldSlices(rows.slice(0, 5))).toHaveLength(5);
@@ -105,5 +122,13 @@ describe("pilihan tersimpan", () => {
   it("menulis ke alamat tanpa mengganggu parameter lain", () => {
     expect(writeChartChoice("a=1", "omzet", { kind: "bar", period: "30h" })).toBe("a=1&c.omzet=bar&p.omzet=30h");
     expect(writeChartChoice("c.omzet=bar&a=1", "omzet", { kind: "line", period: "30h" })).toBe("a=1&c.omzet=line&p.omzet=30h");
+  });
+});
+
+describe("periodToNotify", () => {
+  it("tidak memberi tahu saat tidak ada pilihan atau sama dengan bawaan", () => {
+    expect(periodToNotify(null, "30h")).toBeNull();
+    expect(periodToNotify("30h", "30h")).toBeNull();
+    expect(periodToNotify("3b", "30h")).toBe("3b");
   });
 });
