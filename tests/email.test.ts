@@ -28,7 +28,7 @@ describe("renderEmail", () => {
     expect(m.html).toContain("&lt;img src=x&gt;");
     expect(m.html).not.toContain("<b>");
     expect(m.html).not.toContain('onerror="1');
-    expect(m.html).toContain("&amp;b=&quot;c&quot;");
+    expect(m.html).toContain("token=a&amp;b=%22c%22");
   });
 
   it("tidak merender url berskema javascript:", () => {
@@ -54,29 +54,54 @@ describe("renderEmail", () => {
 });
 
 describe("createMailer", () => {
-  const mail = renderEmail("reset-otp", { appName: "Toko", otp: "123456" });
+  const mail = renderEmail("reset-otp", { appName: "Toko", otp: "123456", url: "https://x.id/r?token=SECRETTOKEN" });
+  const bad = { sent: false, error: "Email gagal dikirim." };
 
-  it("produksi tanpa SMTP_USER: belum aktif dan tidak mencetak log", async () => {
-    vi.stubEnv("NODE_ENV", "production");
+  it("tanpa SMTP_USER dan bukan development: belum aktif, tanpa log", async () => {
     const log = vi.spyOn(console, "log").mockImplementation(() => {});
-    const r = await createMailer({})("a@b.id", mail);
-    expect(r).toEqual({ sent: false, error: "Email belum aktif." });
+    for (const NODE_ENV of ["production", "test", undefined]) {
+      const r = await createMailer({ NODE_ENV })("a@b.id", mail);
+      expect(r).toEqual({ sent: false, error: "Email belum aktif." });
+    }
     expect(log).not.toHaveBeenCalled();
   });
 
-  it("lokal tanpa SMTP_USER: kode tercetak di log", async () => {
-    vi.stubEnv("NODE_ENV", "development");
+  it("hanya NODE_ENV=development yang mencetak kode di log", async () => {
     const log = vi.spyOn(console, "log").mockImplementation(() => {});
-    const r = await createMailer({})("a@b.id", mail);
+    const r = await createMailer({ NODE_ENV: "development" })("a@b.id", mail);
     expect(r.sent).toBe(false);
     expect(log.mock.calls.flat().join(" ")).toContain("123456");
   });
 
-  it("tidak pernah melempar error saat SMTP gagal", async () => {
-    vi.stubEnv("NODE_ENV", "production");
-    const r = await createMailer({ SMTP_HOST: "127.0.0.1", SMTP_PORT: "1", SMTP_USER: "u", SMTP_PASS: "p" })("a@b.id", mail);
-    expect(r.sent).toBe(false);
-    expect(typeof r.error).toBe("string");
-    expect(r.error).not.toContain("p@");
+  it("SMTP_HOST kosong dianggap belum diatur", async () => {
+    const r = await createMailer({ SMTP_USER: "u@x.id", SMTP_PASS: "p", SMTP_HOST: "" })("a@b.id", mail);
+    expect(r).toEqual({ sent: false, error: "Email belum aktif." });
+  });
+
+  it("menolak penerima dengan injeksi header", async () => {
+    const m = createMailer({ SMTP_HOST: "127.0.0.1", SMTP_PORT: "1", SMTP_USER: "u@x.id", SMTP_PASS: "p" });
+    for (const to of ["x@y.id\r\nBcc: evil@x.id", "a@b.id, c@d.id", "<a@b.id>", "a b@c.id", "a@b.id;c@d.id", "tanpa-at", ""]) {
+      expect(await m(to, mail)).toEqual(bad);
+    }
+  });
+
+  it("CRLF di subject dan nama dibuang", () => {
+    const m = renderEmail("notice", { appName: "T\r\nBcc: x", name: "N\r\nBcc: y", title: "J\r\nBcc: z" });
+    expect(m.subject).not.toMatch(/[\r\n]/);
+    expect(m.html).not.toMatch(/[\r\n]\s*Bcc/);
+    expect(m.html).toContain("Halo N Bcc: y,");
+    expect(m.html).toContain('color-scheme');
+  });
+
+  it("gagal kirim tidak melempar dan tidak mencatat kode, url, atau password", async () => {
+    const out: string[] = [];
+    const cap = (...a: unknown[]) => void out.push(a.join(" "));
+    vi.spyOn(console, "log").mockImplementation(cap);
+    vi.spyOn(console, "error").mockImplementation(cap);
+    vi.spyOn(console, "warn").mockImplementation(cap);
+    const r = await createMailer({ SMTP_HOST: "127.0.0.1", SMTP_PORT: "1", SMTP_USER: "u@x.id", SMTP_PASS: "RAHASIA" })("a@b.id", mail);
+    expect(r).toEqual(bad);
+    const all = out.join("\n") + JSON.stringify(r);
+    for (const secret of ["123456", "SECRETTOKEN", "RAHASIA", "a@b.id"]) expect(all).not.toContain(secret);
   });
 });

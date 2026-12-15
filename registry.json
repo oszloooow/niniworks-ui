@@ -155,7 +155,7 @@
       "name": "email",
       "type": "registry:block",
       "title": "Niniworks Email",
-      "description": "Template email Bahasa Indonesia (undangan, OTP, password berubah, akun, notifikasi) dan pengirim SMTP.",
+      "description": "Template email Bahasa Indonesia (undangan, OTP, password berubah, akun, notifikasi) dan pengirim SMTP (server-only, jangan diimpor dari komponen klien).",
       "dependencies": ["nodemailer"],
       "devDependencies": ["@types/nodemailer"],
       "files": [

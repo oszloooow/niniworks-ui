@@ -37,8 +37,7 @@ function safeUrl(v?: string): string | undefined {
   const s = v.trim();
   if (!/^https?:\/\//i.test(s)) return undefined;
   try {
-    new URL(s);
-    return s;
+    return new URL(s).href;
   } catch {
     return undefined;
   }
@@ -112,8 +111,12 @@ function content(kind: EmailKind, d: EmailData): Content {
   }
 }
 
-export function renderEmail(kind: EmailKind, data: EmailData): { subject: string; html: string; text: string } {
+const oneLine = (v?: string) => (v === undefined ? undefined : v.replace(/[\r\n]+/g, " ").trim());
+
+export function renderEmail(kind: EmailKind, input: EmailData): { subject: string; html: string; text: string } {
+  const data: EmailData = { ...input, appName: oneLine(input.appName) ?? "", name: oneLine(input.name), title: oneLine(input.title) };
   const c = content(kind, data);
+  c.subject = oneLine(c.subject) ?? "";
   const url = safeUrl(data.url);
   const logo = safeUrl(data.logoUrl);
   const otp = c.showOtp && data.otp ? data.otp : undefined;
@@ -132,11 +135,12 @@ export function renderEmail(kind: EmailKind, data: EmailData): { subject: string
     );
   }
   const html =
-    `<!doctype html><html lang="id"><head><meta charset="utf-8"><title>${esc(c.subject)}</title></head>` +
-    `<body style="margin:0;padding:24px;background:${BG};font-family:'Plus Jakarta Sans',Arial,sans-serif">` +
-    `<div style="max-width:520px;margin:0 auto;background:#ffffff;border-radius:12px;padding:32px">${parts.join("")}</div>` +
-    `<p style="max-width:520px;margin:16px auto 0;font-size:12px;color:#6b6258;text-align:center">${esc(data.appName)}</p>` +
-    `</body></html>`;
+    `<!doctype html><html lang="id"><head><meta charset="utf-8"><meta name="color-scheme" content="light only"><meta name="supported-color-schemes" content="light only"><title>${esc(c.subject)}</title></head>` +
+    `<body bgcolor="${BG}" style="margin:0;padding:24px;background:${BG};color:${INK};font-family:'Plus Jakarta Sans',Arial,sans-serif">` +
+    `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="${BG}"><tr><td align="center">` +
+    `<table role="presentation" width="520" cellpadding="0" cellspacing="0" border="0" style="width:100%;max-width:520px"><tr><td bgcolor="#ffffff" style="background:#ffffff;color:${INK};border-radius:12px;padding:32px">${parts.join("")}</td></tr>` +
+    `<tr><td align="center" style="padding-top:16px;font-size:12px;color:#6b6258">${esc(data.appName)}</td></tr></table>` +
+    `</td></tr></table></body></html>`;
 
   const text = [
     c.title,
