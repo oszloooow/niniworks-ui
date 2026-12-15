@@ -41,3 +41,26 @@ describe("list state di alamat", () => {
     expect(readListState(new URLSearchParams(writeListState(s)))).toEqual(s);
   });
 });
+
+describe("kerasnya pembacaan alamat", () => {
+  it("filter berbahaya tidak mencemari dan objeknya tanpa prototipe", () => {
+    const f = readListState(new URLSearchParams("f.__proto__=x&f.constructor=y&f.status=a")).filters;
+    expect(Object.getPrototypeOf(f)).toBeNull();
+    expect(Object.keys(f)).toEqual(["constructor", "status"]);
+    expect(({} as Record<string, unknown>).x).toBeUndefined();
+  });
+
+  it("kunci urutan yang tidak dikenal dibuang", () => {
+    const q = new URLSearchParams("sort=hack&dir=desc");
+    expect(readListState(q, { sortKeys: ["total"] })).toMatchObject({ sort: null, dir: "asc" });
+    expect(readListState(new URLSearchParams("sort=total"), { sortKeys: ["total"] }).sort).toBe("total");
+  });
+
+  it("awalan memisahkan beberapa tabel di satu halaman", () => {
+    const s = { search: "a", sort: "total", dir: "desc", page: 2, filters: { status: "x" } } as const;
+    const qs = writeListState(s, { prefix: "t1" });
+    expect(qs).toContain("t1.q=a");
+    expect(readListState(new URLSearchParams(qs), { prefix: "t1" })).toEqual(s);
+    expect(readListState(new URLSearchParams(qs), { prefix: "t2" }).search).toBe("");
+  });
+});

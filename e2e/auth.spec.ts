@@ -282,7 +282,7 @@ test("setelah login berhasil, ketukan kedua tidak memanggil lagi", async ({ page
   await open(page, "/login/?next=%2Flogin%2F");
   await fillLogin(page);
   await button(page, "Masuk").click();
-  await expect(page.getByText("Login demo berhasil")).toBeVisible();
+  await expect(page.locator("[data-toast]").filter({ hasText: "Login demo berhasil" })).toBeVisible();
   await pressAgain(page);
   expect(await names(page)).toEqual(["login"]);
 });
@@ -293,7 +293,7 @@ test("setelah password tersimpan dari link, tidak bisa dikirim lagi", async ({ p
   await password(page, "Password baru").fill("rahasia123");
   await password(page, "Ulangi password baru").fill("rahasia123");
   await page.locator("main form button[type=submit]").click();
-  await expect(page.getByText("Password tersimpan")).toBeVisible();
+  await expect(page.locator("[data-toast]").filter({ hasText: "Password tersimpan" })).toBeVisible();
   await pressAgain(page);
   expect(await names(page)).toEqual(["setPasswordByToken"]);
 });
@@ -304,7 +304,7 @@ test("setelah reset password berhasil, tidak bisa dikirim lagi", async ({ page }
   await password(page, "Password baru").fill("sandibaru1");
   await password(page, "Ulangi password baru").fill("sandibaru1");
   await page.locator("main form button[type=submit]").click();
-  await expect(page.getByText("Password diganti")).toBeVisible();
+  await expect(page.locator("[data-toast]").filter({ hasText: "Password diganti" })).toBeVisible();
   await pressAgain(page);
   expect((await names(page)).filter((n) => n === "resetPassword")).toHaveLength(1);
 });
@@ -324,7 +324,7 @@ test("setelah verifikasi daftar berhasil, kode tidak bisa dikirim lagi", async (
   await register(page, "owner@toko.id");
   await page.getByLabel("Kode OTP").fill("123456");
   await button(page, "Verifikasi").click();
-  await expect(page.getByText("Akun aktif")).toBeVisible();
+  await expect(page.locator("[data-toast]").filter({ hasText: "Akun aktif" })).toBeVisible();
   await pressAgain(page);
   expect(await names(page)).toEqual(["register", "verifyEmail"]);
 });

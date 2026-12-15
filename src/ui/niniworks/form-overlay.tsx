@@ -44,11 +44,33 @@ export function FormOverlay({
     setAsking(false);
   }
 
+  const lanjutRef = useRef<HTMLButtonElement>(null);
+  const prevFocus = useRef<HTMLElement | null>(null);
+  const promptId = useId();
+
+  function ask() {
+    prevFocus.current = document.activeElement as HTMLElement | null;
+    setAsking(true);
+  }
+
+  function continueEditing() {
+    setAsking(false);
+    // Kembalikan fokus ke tempat semula (sesudah bagian form tidak inert lagi).
+    setTimeout(() => prevFocus.current?.focus(), 0);
+  }
+
   function requestClose() {
     if (running.current) return;
-    if (dirty) setAsking(true);
+    if (asking) continueEditing();
+    else if (dirty) ask();
     else onClose();
   }
+
+  useEffect(() => {
+    if (!asking) return;
+    lanjutRef.current?.focus();
+    lanjutRef.current?.scrollIntoView({ block: "nearest" });
+  }, [asking]);
 
   async function submit(e: FormEvent) {
     e.preventDefault();
@@ -70,10 +92,10 @@ export function FormOverlay({
 
   const footer = (
     <>
-      <Button variant="secondary" onClick={requestClose} disabled={busy}>
+      <Button variant="secondary" onClick={requestClose} disabled={busy || asking}>
         Batal
       </Button>
-      <Button type="submit" form={formId} loading={busy}>
+      <Button type="submit" form={formId} loading={busy} disabled={asking}>
         {submitLabel}
       </Button>
     </>
@@ -85,16 +107,19 @@ export function FormOverlay({
         // Konfirmasi di dalam dialog yang sama: dialog kedua di atas dialog modal
         // ditutup sendiri oleh Chromium bila dibuka dari Back atau klik latar.
         <div
-          role="dialog"
-          aria-label="Buang perubahan?"
+          role="alertdialog"
+          aria-labelledby={`${promptId}-t`}
+          aria-describedby={`${promptId}-d`}
           className="rounded-card border-[1.5px] border-line-strong bg-canvas p-4"
         >
-          <p className="text-base font-bold text-ink">Buang perubahan?</p>
-          <p className="mt-1 text-sm text-ink-muted">
+          <p id={`${promptId}-t`} className="text-base font-bold text-ink">
+            Buang perubahan?
+          </p>
+          <p id={`${promptId}-d`} className="mt-1 text-sm text-ink-muted">
             Isian yang sudah diubah belum disimpan dan akan hilang.
           </p>
           <div className="mt-4 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
-            <Button variant="secondary" onClick={() => setAsking(false)}>
+            <Button ref={lanjutRef} variant="secondary" onClick={continueEditing}>
               Lanjut mengisi
             </Button>
             <Button
@@ -109,12 +134,14 @@ export function FormOverlay({
           </div>
         </div>
       )}
-      {children}
-      {error && (
-        <p role="alert" className="break-words text-sm font-semibold text-danger">
-          {error}
-        </p>
-      )}
+      <div inert={asking} className="space-y-4">
+        {children}
+        {error && (
+          <p role="alert" className="break-words text-sm font-semibold text-danger">
+            {error}
+          </p>
+        )}
+      </div>
     </form>
   );
 

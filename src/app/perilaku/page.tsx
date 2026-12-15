@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
 import { DemoShell } from "@/components/DemoShell";
 import {
   Button,
@@ -43,6 +44,9 @@ const COLUMNS: ColumnDef<Row>[] = [
 
 export default function PerilakuPage() {
   const { toast } = useToast();
+  const router = useRouter();
+  const [mounted, setMounted] = useState(true);
+  const [noRetry, setNoRetry] = useState(false);
   const [mode, setMode] = useState<null | "modal" | "drawer">(null);
   const [nama, setNama] = useState("");
   const [saves, setSaves] = useState(0);
@@ -64,6 +68,7 @@ export default function PerilakuPage() {
     await new Promise((r) => setTimeout(r, 300));
     if (nama === "gagal") throw new Error("Gagal menyimpan. Periksa koneksi, lalu coba lagi.");
     toast({ title: "Pengguna disimpan" });
+    if (nama === "pindah") router.push("/data/");
   }
 
   const visible = status ? ROWS.filter((r) => r.status === status) : ROWS;
@@ -103,8 +108,11 @@ export default function PerilakuPage() {
           Hapus dan urungkan
         </Button>
         <Button variant="ghost" onClick={() => { setError(null); setLoading(true); }}>Simulasi memuat</Button>
-        <Button variant="ghost" onClick={() => { setLoading(false); setError("Periksa koneksi internet, lalu coba lagi."); }}>
+        <Button variant="ghost" onClick={() => { setLoading(false); setNoRetry(false); setError("Periksa koneksi internet, lalu coba lagi."); }}>
           Simulasi gagal
+        </Button>
+        <Button variant="ghost" onClick={() => { setLoading(false); setNoRetry(true); setError("Layanan sedang dipelihara."); }}>
+          Gagal tanpa ulang
         </Button>
       </div>
       <p className="sr-only" data-testid="hitungan-simpan">{saves}</p>
@@ -120,7 +128,7 @@ export default function PerilakuPage() {
         filters={{ status }}
         loading={loading}
         error={error}
-        onRetry={() => { setError(null); setLoading(false); }}
+        onRetry={noRetry ? undefined : () => { setError(null); setLoading(false); }}
         toolbarExtra={
           <div className="min-w-40">
             <Select label="Status" value={status} onChange={(e) => setStatus(e.target.value)}>
@@ -132,7 +140,7 @@ export default function PerilakuPage() {
         }
       />
 
-      {(["modal", "drawer"] as const).map((v) => (
+      {mounted && (["modal", "drawer"] as const).map((v) => (
         <FormOverlay
           key={v}
           open={mode === v}
@@ -148,6 +156,15 @@ export default function PerilakuPage() {
             onClick={() => toast({ title: "Dari dalam form", tone: "info" })}
           >
             Tampilkan toast
+          </Button>
+          <Button
+            variant="ghost"
+            onClick={() => {
+              setMounted(false);
+              setTimeout(() => { setMode(null); setMounted(true); }, 1500);
+            }}
+          >
+            Lepas form
           </Button>
         </FormOverlay>
       ))}

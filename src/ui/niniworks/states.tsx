@@ -47,7 +47,7 @@ export function Skeleton({ className }: { className?: string }) {
 }
 
 /** Daftar gagal dimuat. `message` menjelaskan apa yang salah. */
-export function ErrorState({ message, onRetry }: { message: string; onRetry: () => void }) {
+export function ErrorState({ message, onRetry }: { message: string; onRetry?: () => void }) {
   return (
     <div role="alert">
       <EmptyState
@@ -55,9 +55,11 @@ export function ErrorState({ message, onRetry }: { message: string; onRetry: () 
         title="Gagal memuat data"
         description={message}
         action={
-          <Button variant="secondary" onClick={onRetry} leftIcon={<RotateCw className="h-4 w-4" />}>
-            Coba lagi
-          </Button>
+          onRetry && (
+            <Button variant="secondary" onClick={onRetry} leftIcon={<RotateCw className="h-4 w-4" />}>
+              Coba lagi
+            </Button>
+          )
         }
       />
     </div>

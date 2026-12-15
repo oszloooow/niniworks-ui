@@ -71,6 +71,14 @@ function Dialog({
     if (!open && d.open) d.close();
   }, [open]);
 
+  // Dilepas dari DOM saat terbuka: tidak ada event close, jadi umumkan dari sini.
+  useEffect(() => {
+    const d = ref.current;
+    return () => {
+      if (d) announce(d, false);
+    };
+  }, []);
+
   return (
     <dialog
       ref={ref}
@@ -85,9 +93,11 @@ function Dialog({
       onClose={(e) => {
         announce(e.currentTarget, false);
         if (!open) return;
-        if (locked) {
+        if (locked || backKeep?.()) {
           e.currentTarget.showModal();
           announce(e.currentTarget, true);
+          // Isian belum disimpan: tanya dulu, jangan hanya membuka lagi.
+          if (!locked) onClose();
         } else onClose();
       }}
       onClick={(e) => {

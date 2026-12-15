@@ -19,14 +19,16 @@ export function Breadcrumbs({ items, className }: { items: Crumb[]; className?: 
 
   return (
     <div className={cn("no-print mb-4 min-w-0", className)}>
+      {parent.href && (
       <Link
-        href={parent.href ?? "/"}
+        href={parent.href}
         className="-ml-2 inline-flex min-h-11 max-w-full items-center gap-1 rounded-control px-2 text-sm font-semibold text-ink-muted hover:bg-soft hover:text-ink md:hidden"
         aria-label={`Kembali ke ${parent.label}`}
       >
         <ChevronLeft className="h-4 w-4 shrink-0" aria-hidden />
         <span className="truncate">{parent.label}</span>
       </Link>
+      )}
 
       <nav aria-label="Breadcrumb" className="hidden md:block">
         <ol className="flex min-w-0 flex-wrap items-center gap-1 text-sm">

@@ -77,6 +77,7 @@ export function DataTable<T>({
   error = null,
   onRetry,
   urlState = false,
+  urlKey,
   filters,
 }: {
   rows: T[];
@@ -97,6 +98,8 @@ export function DataTable<T>({
   onRetry?: () => void;
   /** Simpan cari, urutan, dan halaman di alamat (bertahan saat refresh, bisa dibagikan). */
   urlState?: boolean;
+  /** Awalan parameter alamat bila ada lebih dari satu tabel di halaman. */
+  urlKey?: string;
   /** Filter milik halaman; ikut ditulis ke alamat bila `urlState`. */
   filters?: Record<string, string>;
 }) {
@@ -109,16 +112,34 @@ export function DataTable<T>({
   const [pageSize, setPageSize] = useState(defaultPageSize);
   const [density, setDensity] = useState<TableDensity>(defaultDensity);
   const [restored, setRestored] = useState(!urlState);
+  const containerRef = useRef<HTMLDivElement>(null);
+  const urlOpts = useMemo(
+    () => ({
+      prefix: urlKey,
+      sortKeys: columns.filter((c) => c.sortable !== false && c.accessor).map((c) => c.key),
+    }),
+    [urlKey, columns],
+  );
+
+  // Sesudah "Coba lagi" berhasil, fokus pindah ke tabel supaya tidak hilang bersama tombolnya.
+  const hadError = useRef(false);
+  useEffect(() => {
+    if (error !== null) hadError.current = true;
+    else if (hadError.current) {
+      hadError.current = false;
+      containerRef.current?.focus();
+    }
+  }, [error]);
 
   // Pulihkan dari alamat setelah hidrasi (alamat tidak ada saat build statis).
   useEffect(() => {
     if (!urlState) return;
-    const saved = readListState(new URLSearchParams(window.location.search));
+    const saved = readListState(new URLSearchParams(window.location.search), urlOpts);
     setQuery(saved.search);
     setSort({ key: saved.sort, dir: saved.dir });
     setPage(saved.page);
     setRestored(true);
-  }, [urlState]);
+  }, [urlState, urlOpts]);
 
   const filterKey = JSON.stringify(filters ?? {});
   const lastFilterKey = useRef(filterKey);
@@ -158,20 +179,52 @@ export function DataTable<T>({
     return paginate(sorted, page, pageSize);
   }, [rows, query, searchableGetters, sort, columns, page, pageSize]);
 
+  // Tulis ke alamat setelah jeda singkat; sisa yang tertunda ditulis saat halaman ditutup.
+  const pending = useRef<(() => void) | null>(null);
   useEffect(() => {
     if (!urlState || !restored) return;
-    const qs = writeListState({
-      search: query,
-      sort: sort.key,
-      dir: sort.dir,
-      page: processed.page,
-      filters: JSON.parse(filterKey) as Record<string, string>,
-    });
-    const next = window.location.pathname + (qs ? `?${qs}` : "") + window.location.hash;
-    if (next !== window.location.pathname + window.location.search + window.location.hash) {
-      window.history.replaceState(window.history.state, "", next);
-    }
-  }, [urlState, restored, query, sort, processed.page, filterKey]);
+    const write = () => {
+      pending.current = null;
+      const qs = writeListState(
+        {
+          search: query,
+          sort: sort.key,
+          dir: sort.dir,
+          page: processed.page,
+          filters: JSON.parse(filterKey) as Record<string, string>,
+        },
+        urlOpts,
+      );
+      const current = new URLSearchParams(window.location.search);
+      // Parameter milik tabel lain atau halaman tetap dipertahankan.
+      const mine = readListState(current, urlOpts);
+      const keep = new URLSearchParams();
+      const ownKeys = new Set(
+        ["q", "sort", "dir", "page", ...Object.keys(mine.filters).map((k) => `f.${k}`)].map((k) =>
+          urlKey ? `${urlKey}.${k}` : k,
+        ),
+      );
+      current.forEach((v, k) => {
+        const isOwn = urlKey ? k.startsWith(`${urlKey}.`) : ownKeys.has(k) || k.startsWith("f.");
+        if (!isOwn) keep.append(k, v);
+      });
+      const mineNew = new URLSearchParams(qs);
+      mineNew.forEach((v, k) => keep.append(k, v));
+      const str = keep.toString();
+      const next = window.location.pathname + (str ? `?${str}` : "") + window.location.hash;
+      if (next !== window.location.pathname + window.location.search + window.location.hash) {
+        window.history.replaceState(window.history.state, "", next);
+      }
+    };
+    pending.current = write;
+    const t = setTimeout(write, 300);
+    const flush = () => pending.current?.();
+    window.addEventListener("pagehide", flush);
+    return () => {
+      clearTimeout(t);
+      window.removeEventListener("pagehide", flush);
+    };
+  }, [urlState, urlKey, urlOpts, restored, query, sort, processed.page, filterKey]);
 
   const primaryCols = useMemo(
     () => columns.filter((c) => (c.priority ?? 1) === 1),
@@ -201,7 +254,7 @@ export function DataTable<T>({
   }
 
   return (
-    <div className="@container min-w-0 space-y-4">
+    <div ref={containerRef} tabIndex={-1} data-table className="@container min-w-0 space-y-4 outline-none">
       {/* Toolbar: Cari, Sort HP, Kepadatan Desktop, Ekstra */}
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <SearchInput
@@ -265,7 +318,7 @@ export function DataTable<T>({
 
       {error !== null ? (
         <div className="rounded-card border-[1.5px] border-line-strong bg-canvas">
-          <ErrorState message={error} onRetry={onRetry ?? (() => {})} />
+          <ErrorState message={error} onRetry={onRetry} />
         </div>
       ) : loading ? (
         <div
@@ -274,6 +327,7 @@ export function DataTable<T>({
           aria-busy="true"
           className="space-y-3 rounded-card border-[1.5px] border-line-strong bg-canvas p-4"
         >
+          <p className="sr-only">Memuat data...</p>
           {Array.from({ length: 5 }, (_, i) => (
             <Skeleton key={i} className="h-11 w-full" />
           ))}

@@ -7,7 +7,7 @@ async function open(page: Page, path: string, width = 1280) {
   await expect(page.getByText("Developed by Niniworks").first()).toBeAttached();
 }
 
-const discard = (page: Page) => page.getByRole("dialog", { name: "Buang perubahan?" });
+const discard = (page: Page) => page.getByRole("alertdialog", { name: "Buang perubahan?" });
 
 test("form yang diubah minta konfirmasi saat Esc, klik luar, tombol Tutup, dan Back", async ({ page }) => {
   await open(page, "/perilaku/");
@@ -70,7 +70,7 @@ test("simpan sekali jalan; gagal menahan form dengan pesan; berhasil menutup dan
   await form.getByLabel("Nama").fill("Budi");
   await form.getByRole("button", { name: "Simpan" }).click();
   await expect(form).toBeHidden();
-  await expect(page.getByText("Pengguna disimpan")).toBeVisible();
+  await expect(page.locator("[data-toast]").filter({ hasText: "Pengguna disimpan" })).toBeVisible();
 });
 
 test("panel samping juga minta konfirmasi bila diubah", async ({ page }) => {
@@ -88,8 +88,8 @@ test("toast gagal tetap ada, bisa ditutup; toast berhasil hilang sendiri", async
   await open(page, "/perilaku/");
   await page.getByRole("button", { name: "Toast gagal" }).click();
   await page.getByRole("button", { name: "Toast berhasil" }).click();
-  const gagal = page.getByRole("status").filter({ hasText: "Gagal menyimpan transaksi" });
-  const berhasil = page.getByRole("status").filter({ hasText: "Transaksi disimpan" });
+  const gagal = page.locator("[data-toast]").filter({ hasText: "Gagal menyimpan transaksi" });
+  const berhasil = page.locator("[data-toast]").filter({ hasText: "Transaksi disimpan" });
   await expect(gagal).toBeVisible();
   await expect(berhasil).toBeVisible();
   await page.waitForTimeout(5000);
@@ -102,7 +102,7 @@ test("toast gagal tetap ada, bisa ditutup; toast berhasil hilang sendiri", async
 test("toast di kanan atas di desktop dan di atas di HP", async ({ page }) => {
   await open(page, "/perilaku/");
   await page.getByRole("button", { name: "Toast gagal" }).click();
-  const t = page.getByRole("status").filter({ hasText: "Gagal menyimpan transaksi" });
+  const t = page.locator("[data-toast]").filter({ hasText: "Gagal menyimpan transaksi" });
   const box = (await t.boundingBox())!;
   expect(box.y).toBeLessThan(100);
   expect(box.x + box.width).toBeGreaterThan(1280 - 40);
@@ -120,7 +120,7 @@ test("toast terlihat dan bisa diklik di atas modal yang terbuka", async ({ page 
   await page.getByRole("button", { name: "Tambah pengguna" }).click();
   const form = page.getByRole("dialog", { name: "Tambah pengguna" });
   await form.getByRole("button", { name: "Tampilkan toast" }).click();
-  const t = page.getByRole("status").filter({ hasText: "Dari dalam form" });
+  const t = page.locator("[data-toast]").filter({ hasText: "Dari dalam form" });
   await expect(t).toBeVisible();
   const top = await t.evaluate((el) => {
     const r = el.getBoundingClientRect();
@@ -135,7 +135,7 @@ test("toast terlihat dan bisa diklik di atas modal yang terbuka", async ({ page 
   await page.keyboard.press("Escape");
   await page.getByRole("button", { name: "Toast gagal" }).click();
   await page.getByRole("button", { name: "Tambah pengguna" }).click();
-  const g = page.getByRole("status").filter({ hasText: "Gagal menyimpan transaksi" });
+  const g = page.locator("[data-toast]").filter({ hasText: "Gagal menyimpan transaksi" });
   await g.getByRole("button", { name: "Tutup" }).click();
   await expect(g).toBeHidden();
 });
@@ -143,16 +143,16 @@ test("toast terlihat dan bisa diklik di atas modal yang terbuka", async ({ page 
 test("maksimal 3 toast sekaligus", async ({ page }) => {
   await open(page, "/perilaku/");
   await page.getByRole("button", { name: "Empat toast" }).click();
-  await expect(page.getByRole("status")).toHaveCount(3);
-  await expect(page.getByRole("status").filter({ hasText: "Toast 1" })).toHaveCount(0);
-  await expect(page.getByRole("status").filter({ hasText: "Toast 4" })).toBeVisible();
+  await expect(page.locator("[data-toast]")).toHaveCount(3);
+  await expect(page.locator("[data-toast]").filter({ hasText: "Toast 1" })).toHaveCount(0);
+  await expect(page.locator("[data-toast]").filter({ hasText: "Toast 4" })).toBeVisible();
 });
 
 test("hapus yang bisa dipulihkan menawarkan Urungkan", async ({ page }) => {
   await open(page, "/perilaku/");
   await page.getByRole("button", { name: "Hapus dan urungkan" }).click();
   await page.getByRole("button", { name: "Urungkan", exact: true }).click();
-  await expect(page.getByText("Pengguna dipulihkan")).toBeVisible();
+  await expect(page.locator("[data-toast]").filter({ hasText: "Pengguna dipulihkan" })).toBeVisible();
 });
 
 test("refresh mempertahankan cari, urutan, filter, dan halaman", async ({ page }) => {
@@ -217,4 +217,121 @@ test("profil kiosk: tanpa breadcrumb, Back menutup panel", async ({ page }) => {
   await panel.getByRole("button", { name: "Tutup" }).click();
   await expect(panel).toBeHidden();
   expect(page.url()).toBe(url);
+});
+
+test("toast tetap muncul setelah modal terbuka dilepas dari DOM (I3)", async ({ page }) => {
+  await open(page, "/perilaku/");
+  await page.getByRole("button", { name: "Tambah pengguna" }).click();
+  await page.getByRole("dialog", { name: "Tambah pengguna" }).getByRole("button", { name: "Lepas form" }).click();
+  await page.getByRole("button", { name: "Toast gagal" }).click();
+  const t = page.locator("[data-toast]").filter({ hasText: "Gagal menyimpan transaksi" });
+  await expect(t).toBeVisible();
+  await t.getByRole("button", { name: "Tutup" }).click();
+  await expect(t).toBeHidden();
+});
+
+test("form kotor yang ditutup paksa muncul lagi dengan konfirmasi (I4)", async ({ page }) => {
+  await open(page, "/perilaku/");
+  await page.getByRole("button", { name: "Tambah pengguna" }).click();
+  const form = page.getByRole("dialog", { name: "Tambah pengguna" });
+  await form.getByLabel("Nama").fill("Budi");
+  await page.locator("dialog[open]").evaluate((n: HTMLDialogElement) => n.close());
+  await expect(form).toBeVisible();
+  await expect(discard(page)).toBeVisible();
+  await expect(form.getByLabel("Nama")).toHaveValue("Budi");
+});
+
+test("konfirmasi buang bisa dijangkau keyboard (I5)", async ({ page }) => {
+  await open(page, "/perilaku/");
+  await page.getByRole("button", { name: "Tambah pengguna" }).click();
+  const form = page.getByRole("dialog", { name: "Tambah pengguna" });
+  await form.getByLabel("Nama").fill("Budi");
+  await page.keyboard.press("Escape");
+  await expect(discard(page)).toBeVisible();
+  await expect(discard(page).getByRole("button", { name: "Lanjut mengisi" })).toBeFocused();
+  await expect(discard(page)).toHaveAccessibleDescription(/belum disimpan/);
+  expect(await form.getByLabel("Nama").evaluate((el) => Boolean(el.closest("[inert]")))).toBe(true);
+  await page.keyboard.press("Escape");
+  await expect(discard(page)).toBeHidden();
+  await expect(form).toBeVisible();
+  await expect(form.getByLabel("Nama")).toBeFocused();
+  expect(await form.getByLabel("Nama").evaluate((el) => Boolean(el.closest("[inert]")))).toBe(false);
+});
+
+test("simpan lalu pindah halaman tidak dibalikkan oleh riwayat (I6)", async ({ page }) => {
+  await open(page, "/perilaku/");
+  await page.getByRole("button", { name: "Tambah pengguna" }).click();
+  const form = page.getByRole("dialog", { name: "Tambah pengguna" });
+  await form.getByLabel("Nama").fill("pindah");
+  await form.getByRole("button", { name: "Simpan" }).click();
+  await expect(page).toHaveURL(/\/data\/$/);
+  await page.waitForTimeout(800);
+  expect(new URL(page.url()).pathname).toBe("/data/");
+});
+
+test("batas 3 toast membuang yang bukan gagal lebih dulu (I1)", async ({ page }) => {
+  await open(page, "/perilaku/");
+  await page.getByRole("button", { name: "Toast gagal" }).click();
+  await page.getByRole("button", { name: "Empat toast" }).click();
+  const all = page.locator("[data-toast]");
+  await expect(all).toHaveCount(3);
+  await expect(all.filter({ hasText: "Gagal menyimpan transaksi" })).toHaveCount(1);
+  await expect(all.filter({ hasText: "Toast 4" })).toHaveCount(1);
+  await expect(page.getByRole("alert").filter({ hasText: "Gagal menyimpan transaksi" })).toHaveCount(1);
+});
+
+test("satu live region tetap ada, tanpa role status ganda per toast (I2)", async ({ page }) => {
+  await open(page, "/perilaku/");
+  await expect(page.locator("[role=status]")).toHaveCount(1);
+  await page.getByRole("button", { name: "Toast berhasil" }).click();
+  await expect(page.locator("[data-toast]")).toHaveCount(1);
+  await expect(page.locator("[role=status]")).toHaveCount(1);
+  await expect(page.locator("[role=status]")).toContainText("Transaksi disimpan");
+});
+
+test("toast beraksi tidak hilang sendiri; toast biasa berhenti saat disorot (I7)", async ({ page }) => {
+  await open(page, "/perilaku/");
+  await page.getByRole("button", { name: "Hapus dan urungkan" }).click();
+  const undo = page.locator("[data-toast]").filter({ hasText: "Pengguna dihapus" });
+  await page.waitForTimeout(4600);
+  await expect(undo).toBeVisible();
+  await undo.getByRole("button", { name: "Tutup" }).click();
+
+  await page.getByRole("button", { name: "Toast berhasil" }).click();
+  const ok = page.locator("[data-toast]").filter({ hasText: "Transaksi disimpan" });
+  await ok.hover();
+  await page.waitForTimeout(4600);
+  await expect(ok).toBeVisible();
+  await page.mouse.move(5, 400);
+  await expect(ok).toBeHidden({ timeout: 6000 });
+});
+
+test("Esc pada toast yang fokus menutupnya (I7)", async ({ page }) => {
+  await open(page, "/perilaku/");
+  await page.getByRole("button", { name: "Toast gagal" }).click();
+  const t = page.locator("[data-toast]").filter({ hasText: "Gagal menyimpan transaksi" });
+  await t.getByRole("button", { name: "Tutup" }).focus();
+  await page.keyboard.press("Escape");
+  await expect(t).toBeHidden();
+});
+
+test("tabel: teks memuat, fokus kembali sesudah coba lagi, tanpa tombol bila tak ada onRetry (I8)", async ({ page }) => {
+  await open(page, "/perilaku/");
+  await page.getByRole("button", { name: "Simulasi memuat" }).click();
+  await expect(page.getByRole("status", { name: "Memuat data" })).toContainText("Memuat data...");
+  await page.getByRole("button", { name: "Simulasi gagal", exact: true }).click();
+  await page.getByRole("button", { name: "Coba lagi" }).click();
+  await expect(page.locator("[data-table]")).toBeFocused();
+  await page.getByRole("button", { name: "Gagal tanpa ulang" }).click();
+  await expect(page.getByText("Gagal memuat data")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Coba lagi" })).toHaveCount(0);
+});
+
+test("breadcrumb tanpa href: bukan link dan tombol kembali HP dihilangkan", async ({ page }) => {
+  await open(page, "/perilaku/tanpa-tautan/");
+  const crumbs = page.getByRole("navigation", { name: "Breadcrumb" });
+  await expect(crumbs.getByText("Pengaturan", { exact: true })).toBeVisible();
+  await expect(crumbs.getByRole("link", { name: "Pengaturan" })).toHaveCount(0);
+  await page.setViewportSize({ width: 360, height: 740 });
+  await expect(page.getByRole("link", { name: /^Kembali ke/ })).toHaveCount(0);
 });

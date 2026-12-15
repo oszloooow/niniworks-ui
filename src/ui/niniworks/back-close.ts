@@ -57,8 +57,16 @@ export function useBackClose(open: boolean, onClose: () => void, keepOpen?: () =
       const i = stack.indexOf(entry);
       if (i < 0) return; // Back sudah mengambil entrinya.
       stack.splice(i, 1);
-      skip += 1;
-      window.history.back();
+      // Mundur hanya kalau entri aktif masih entri panel. Sesudah simpan lalu pindah
+      // halaman (router.push) navigasi baru selesai sedikit kemudian, jadi periksa
+      // belakangan dan jangan menyentuh riwayat bila ada panel lain yang terbuka.
+      setTimeout(() => {
+        const state = window.history.state as { nwOverlay?: boolean } | null;
+        if (stack.length === 0 && state?.nwOverlay) {
+          skip += 1;
+          window.history.back();
+        }
+      }, 150);
     };
   }, [open]);
 }
