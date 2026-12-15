@@ -93,5 +93,5 @@ test("403, 404, dan error punya jalan keluar", async ({ page }) => {
   await page.goto("/galat/");
   await expect(page.getByRole("heading", { name: "Terjadi kesalahan" })).toBeVisible();
   await page.getByRole("button", { name: "Coba lagi" }).click();
-  await expect(page.getByText("Dicoba lagi")).toBeVisible();
+  await expect(page.getByRole("paragraph").filter({ hasText: "Dicoba lagi" })).toBeVisible();
 });
