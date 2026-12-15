@@ -150,6 +150,38 @@
         { "path": "src/ui/niniworks/auth/change-password-form.tsx", "type": "registry:file", "target": "src/ui/niniworks/auth/change-password-form.tsx" },
         { "path": "src/ui/niniworks/index.ts", "type": "registry:file", "target": "src/ui/niniworks/index.ts" }
       ]
+    },
+    {
+      "name": "email",
+      "type": "registry:block",
+      "title": "Niniworks Email",
+      "description": "Template email Bahasa Indonesia (undangan, OTP, password berubah, akun, notifikasi) dan pengirim SMTP (server-only, jangan diimpor dari komponen klien).",
+      "dependencies": ["nodemailer"],
+      "devDependencies": ["@types/nodemailer"],
+      "files": [
+        { "path": "src/ui/niniworks/email/templates.ts", "type": "registry:file", "target": "src/ui/niniworks/email/templates.ts" },
+        { "path": "src/ui/niniworks/email/send.ts", "type": "registry:file", "target": "src/ui/niniworks/email/send.ts" }
+      ]
+    },
+    {
+      "name": "auth-server",
+      "type": "registry:block",
+      "title": "Niniworks Auth Server",
+      "description": "Server auth untuk aplikasi nyata: Better Auth (username + OTP email), pembatas percobaan, alur login, register, lupa password, link undangan/reset, dan skema Drizzle PostgreSQL. Hanya server; tidak dipakai situs demo.",
+      "dependencies": ["better-auth", "drizzle-orm", "zod"],
+      "registryDependencies": [
+        "https://template.niniworks.com/r/auth.json",
+        "https://template.niniworks.com/r/email.json"
+      ],
+      "files": [
+        { "path": "src/ui/niniworks/auth/server/auth.ts", "type": "registry:file", "target": "src/ui/niniworks/auth/server/auth.ts" },
+        { "path": "src/ui/niniworks/auth/server/identity.ts", "type": "registry:file", "target": "src/ui/niniworks/auth/server/identity.ts" },
+        { "path": "src/ui/niniworks/auth/server/limiter.ts", "type": "registry:file", "target": "src/ui/niniworks/auth/server/limiter.ts" },
+        { "path": "src/ui/niniworks/auth/server/links.ts", "type": "registry:file", "target": "src/ui/niniworks/auth/server/links.ts" },
+        { "path": "src/ui/niniworks/auth/server/flows.ts", "type": "registry:file", "target": "src/ui/niniworks/auth/server/flows.ts" },
+        { "path": "src/ui/niniworks/auth/server/schema.ts", "type": "registry:file", "target": "src/ui/niniworks/auth/server/schema.ts" },
+        { "path": "src/ui/niniworks/auth/server/actions.template.ts", "type": "registry:file", "target": "src/ui/niniworks/auth/server/actions.template.ts" }
+      ]
     }
   ]
 }

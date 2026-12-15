@@ -1,0 +1,529 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { memoryAdapter } from "better-auth/adapters/memory";
+import type { Mailer } from "@/ui/niniworks/email/send";
+import { createNiniAuth } from "@/ui/niniworks/auth/server/auth";
+import { createAccount, createFlows, createPasswordLink, setActive } from "@/ui/niniworks/auth/server/flows";
+import { createLimiter } from "@/ui/niniworks/auth/server/limiter";
+import { parseIdentifier } from "@/ui/niniworks/auth/server/identity";
+
+const H = () => new Headers();
+const WRONG = { ok: false, code: "INVALID", message: "Username/email atau password salah." };
+
+interface Mail {
+  to: string;
+  subject: string;
+  text: string;
+}
+
+function setup(o: { allowRegister?: boolean } = {}) {
+  const db = { user: [], session: [], account: [], verification: [] };
+  const mails: Mail[] = [];
+  const events: { type: string; userId?: string }[] = [];
+  const state = { sent: true };
+  const mailer: Mailer = async (to, mail) => {
+    mails.push({ to, subject: mail.subject, text: mail.text });
+    return state.sent ? { sent: true } : { sent: false, error: "Email gagal dikirim." };
+  };
+  const auth = createNiniAuth({
+    database: memoryAdapter(db),
+    secret: "test-secret-test-secret-test-secret-123",
+    baseURL: "http://localhost:3000",
+    appName: "Toko",
+    mailer,
+    allowRegister: o.allowRegister,
+    onEvent: (e) => events.push(e),
+  });
+  const flows = createFlows(auth);
+
+  const otpOf = (m?: Mail) => /Kode: (\d{6})/.exec(m?.text ?? "")?.[1] ?? "";
+  const mailsTo = (to: string, subject: string) => mails.filter((m) => m.to === to && m.subject.startsWith(subject));
+  const lastOtp = (to: string, subject: string) => otpOf(mailsTo(to, subject).at(-1));
+
+  /** Akun lengkap lewat jalur undangan. */
+  async function seed(d: { name?: string; username?: string; email?: string; password: string; role?: string }) {
+    const { userId, inviteUrl } = await createAccount(auth, { name: d.name ?? "Budi", username: d.username, email: d.email, role: d.role ?? "owner" });
+    const token = decodeURIComponent(new URL(inviteUrl).searchParams.get("token") ?? "");
+    expect(await flows.setPasswordByToken(token, d.password, H())).toEqual({ ok: true });
+    return userId;
+  }
+  async function cookieFor(email: string, password: string) {
+    const r = await auth.api.signInEmail({ body: { email, password }, returnHeaders: true });
+    return new Headers({ cookie: r.headers.getSetCookie().map((c) => c.split(";")[0]).join("; ") });
+  }
+  return { auth, flows, db, mails, events, state, mailsTo, lastOtp, seed, cookieFor };
+}
+
+const advance = (ms: number) => vi.setSystemTime(Date.now() + ms);
+
+beforeEach(() => {
+  vi.useFakeTimers({ toFake: ["Date"] });
+  vi.setSystemTime(new Date("2026-01-01T00:00:00Z"));
+});
+afterEach(() => vi.useRealTimers());
+
+describe("limiter", () => {
+  it("menahan percobaan ke-6 dan melepas sesudah 15 menit", () => {
+    let t = 0;
+    const l = createLimiter({ max: 5, windowMs: 15 * 60_000, now: () => t });
+    for (let i = 0; i < 5; i++) expect(l.take("k").ok).toBe(true);
+    const sixth = l.take("k");
+    expect(sixth.ok).toBe(false);
+    expect(sixth.retryAfterSec).toBe(900);
+    t = 15 * 60_000 - 1;
+    expect(l.take("k").ok).toBe(false);
+    t = 15 * 60_000;
+    expect(l.take("k").ok).toBe(true);
+  });
+  it("kunci berbeda terpisah dan reset membersihkan", () => {
+    const l = createLimiter({ max: 1, windowMs: 1000, now: () => 0 });
+    expect(l.take("a").ok).toBe(true);
+    expect(l.take("b").ok).toBe(true);
+    expect(l.take("a").ok).toBe(false);
+    l.reset("a");
+    expect(l.take("a").ok).toBe(true);
+  });
+});
+
+describe("login", () => {
+  it("password salah dan akun tak ada: hasil identik", async () => {
+    const s = setup();
+    await s.seed({ email: "owner@toko.id", password: "rahasia123" });
+    const wrong = await s.flows.login("owner@toko.id", "salahsalah", H());
+    const none = await s.flows.login("tidakada@toko.id", "salahsalah", H());
+    const noneUser = await s.flows.login("tidakada", "salahsalah", H());
+    expect(wrong).toEqual(WRONG);
+    expect(none).toEqual(WRONG);
+    expect(noneUser).toEqual(WRONG);
+  });
+
+  it("berhasil dengan email atau username, huruf besar dan spasi diabaikan", async () => {
+    const s = setup();
+    await s.seed({ username: "kasir.satu", email: "owner@toko.id", password: "rahasia123" });
+    expect(await s.flows.login(" Owner@Toko.ID ", "rahasia123", H())).toEqual({ ok: true });
+    expect(await s.flows.login("Kasir.Satu", "rahasia123", H())).toEqual({ ok: true });
+  });
+
+  it(" Owner@Toko.ID  dan owner@toko.id berbagi hitungan batas", async () => {
+    const s = setup();
+    await s.seed({ email: "owner@toko.id", password: "rahasia123" });
+    for (let i = 0; i < 3; i++) await s.flows.login(" Owner@Toko.ID ", "salahsalah", H());
+    for (let i = 0; i < 2; i++) await s.flows.login("owner@toko.id", "salahsalah", H());
+    const locked = await s.flows.login("owner@toko.id", "rahasia123", H());
+    expect(locked).toMatchObject({ ok: false, code: "LOCKED", retryAfterSec: 900 });
+    // pesan tanpa durasi; layar menambahkan sisa waktunya sendiri
+    expect((locked as { message: string }).message).not.toMatch(/\d/);
+    advance(15 * 60_000);
+    expect(await s.flows.login("owner@toko.id", "rahasia123", H())).toEqual({ ok: true });
+  });
+
+  it("batas juga berlaku untuk akun yang tidak ada, dengan hasil sama", async () => {
+    const s = setup();
+    await s.seed({ email: "owner@toko.id", password: "rahasia123" });
+    const out = async (id: string) => {
+      for (let i = 0; i < 5; i++) await s.flows.login(id, "salahsalah", H());
+      return s.flows.login(id, "salahsalah", H());
+    };
+    expect(await out("tidakada@toko.id")).toEqual(await out("owner@toko.id"));
+  });
+
+  it("akun nonaktif: password salah INVALID, password benar INACTIVE", async () => {
+    const s = setup();
+    const id = await s.seed({ email: "owner@toko.id", password: "rahasia123" });
+    await setActive(s.auth, id, false);
+    expect(await s.flows.login("owner@toko.id", "salahsalah", H())).toEqual(WRONG);
+    expect(await s.flows.login("owner@toko.id", "rahasia123", H())).toMatchObject({ ok: false, code: "INACTIVE" });
+  });
+
+  it("menonaktifkan akun mengeluarkan sesi dan mengirim email; mengaktifkan lagi mengirim email", async () => {
+    const s = setup();
+    const id = await s.seed({ email: "owner@toko.id", password: "rahasia123" });
+    const cookie = await s.cookieFor("owner@toko.id", "rahasia123");
+    expect(await s.auth.api.getSession({ headers: cookie })).not.toBeNull();
+    await setActive(s.auth, id, false);
+    expect(await s.auth.api.getSession({ headers: cookie })).toBeNull();
+    // jaring pengaman: sesi baru dari jalur mana pun ditolak
+    await expect(s.auth.api.signInEmail({ body: { email: "owner@toko.id", password: "rahasia123" } })).rejects.toBeTruthy();
+    expect(s.mailsTo("owner@toko.id", "Akun Toko dinonaktifkan")).toHaveLength(1);
+    await setActive(s.auth, id, true);
+    expect(s.mailsTo("owner@toko.id", "Akun Toko diaktifkan")).toHaveLength(1);
+    expect(await s.flows.login("owner@toko.id", "rahasia123", H())).toEqual({ ok: true });
+  });
+});
+
+describe("lupa password", () => {
+  const SUBJ = "Kode reset password";
+
+  it("akun ada, tak ada, tanpa email, dan SMTP gagal: hasil identik", async () => {
+    const s = setup();
+    await s.seed({ email: "owner@toko.id", password: "rahasia123" });
+    await s.seed({ username: "kasir", password: "rahasia123" });
+    const ok = await s.flows.requestReset("owner@toko.id", H());
+    const none = await s.flows.requestReset("tidakada@toko.id", H());
+    const noneUser = await s.flows.requestReset("tidakada", H());
+    const noEmail = await s.flows.requestReset("kasir", H());
+    s.state.sent = false;
+    await s.seed({ email: "lain@toko.id", password: "rahasia123" });
+    const smtpDown = await s.flows.requestReset("lain@toko.id", H());
+    await s.flows.idle();
+    for (const r of [ok, none, noneUser, noEmail, smtpDown]) expect(r).toEqual({ ok: true });
+    // hanya akun beremail yang dikirimi; tidak pernah ke alamat internal
+    expect(s.mails.some((m) => m.to.endsWith("internal.invalid"))).toBe(false);
+    expect(s.mailsTo("owner@toko.id", SUBJ)).toHaveLength(1);
+    expect(s.mails.filter((m) => m.to === "tidakada@toko.id")).toHaveLength(0);
+  });
+
+  it("batas kirim ulang sama untuk akun ada dan tak ada", async () => {
+    const s = setup();
+    await s.seed({ email: "owner@toko.id", password: "rahasia123" });
+    const a = await s.flows.requestReset("owner@toko.id", H());
+    const b = await s.flows.requestReset("tidakada@toko.id", H());
+    expect(a).toEqual(b);
+    expect(await s.flows.requestReset("owner@toko.id", H())).toEqual(await s.flows.requestReset("tidakada@toko.id", H()));
+  });
+
+  it("kirim ulang sebelum 60 detik tidak mengirim; maksimal 3 per 15 menit", async () => {
+    const s = setup();
+    await s.seed({ email: "owner@toko.id", password: "rahasia123" });
+    expect(await s.flows.requestReset("owner@toko.id", H())).toEqual({ ok: true });
+    advance(30_000);
+    const early = await s.flows.requestReset("owner@toko.id", H());
+    expect(early).toMatchObject({ ok: false, code: "LOCKED", retryAfterSec: 30 });
+    expect((early as { message: string }).message).not.toMatch(/\d/);
+    await s.flows.idle();
+    expect(s.mailsTo("owner@toko.id", SUBJ)).toHaveLength(1);
+
+    advance(31_000);
+    expect(await s.flows.requestReset("owner@toko.id", H())).toEqual({ ok: true });
+    advance(61_000);
+    expect(await s.flows.requestReset("owner@toko.id", H())).toEqual({ ok: true });
+    advance(61_000);
+    expect(await s.flows.requestReset("owner@toko.id", H())).toMatchObject({ ok: false, code: "LOCKED" });
+    await s.flows.idle();
+    expect(s.mailsTo("owner@toko.id", SUBJ)).toHaveLength(3);
+    advance(15 * 60_000);
+    expect(await s.flows.requestReset("owner@toko.id", H())).toEqual({ ok: true });
+  });
+
+  it("alur penuh: kode, password baru, sesi lama keluar, email pemberitahuan, kode sekali pakai", async () => {
+    const s = setup();
+    await s.seed({ email: "owner@toko.id", password: "rahasia123" });
+    const old = await s.cookieFor("owner@toko.id", "rahasia123");
+    await s.flows.requestReset(" Owner@Toko.ID ", H());
+    await s.flows.idle();
+    const otp = s.lastOtp("owner@toko.id", SUBJ);
+    expect(otp).toMatch(/^\d{6}$/);
+    expect(await s.flows.checkResetOtp("owner@toko.id", otp, H())).toEqual({ ok: true });
+    // memeriksa kode tidak menghabiskannya
+    expect(await s.flows.resetPassword("owner@toko.id", otp, "pendek", H())).toMatchObject({ ok: false, code: "INVALID" });
+    expect(await s.flows.resetPassword("owner@toko.id", otp, "passwordbaru1", H())).toEqual({ ok: true });
+    await s.flows.idle();
+    expect(await s.auth.api.getSession({ headers: old })).toBeNull();
+    expect(s.mailsTo("owner@toko.id", "Password Toko berubah")).toHaveLength(1);
+    expect(await s.flows.login("owner@toko.id", "rahasia123", H())).toEqual(WRONG);
+    expect(await s.flows.login("owner@toko.id", "passwordbaru1", H())).toEqual({ ok: true });
+    expect(await s.flows.resetPassword("owner@toko.id", otp, "passwordlagi1", H())).toMatchObject({ ok: false });
+    expect(await s.flows.checkResetOtp("owner@toko.id", otp, H())).toMatchObject({ ok: false });
+  });
+
+  it("salah 5 kali lalu kode benar ditolak", async () => {
+    const s = setup();
+    await s.seed({ email: "owner@toko.id", password: "rahasia123" });
+    await s.flows.requestReset("owner@toko.id", H());
+    await s.flows.idle();
+    const otp = s.lastOtp("owner@toko.id", SUBJ);
+    const wrong = otp === "000000" ? "111111" : "000000";
+    for (let i = 0; i < 5; i++) {
+      expect(await s.flows.checkResetOtp("owner@toko.id", wrong, H())).toMatchObject({ ok: false, code: "INVALID" });
+    }
+    expect(await s.flows.checkResetOtp("owner@toko.id", otp, H())).toMatchObject({ ok: false });
+    expect(await s.flows.resetPassword("owner@toko.id", otp, "passwordbaru1", H())).toMatchObject({ ok: false });
+    expect(await s.flows.login("owner@toko.id", "passwordbaru1", H())).toEqual(WRONG);
+  });
+
+  it("kode lama ditolak sesudah kirim ulang", async () => {
+    const s = setup();
+    await s.seed({ email: "owner@toko.id", password: "rahasia123" });
+    await s.flows.requestReset("owner@toko.id", H());
+    await s.flows.idle();
+    const first = s.lastOtp("owner@toko.id", SUBJ);
+    advance(61_000);
+    await s.flows.requestReset("owner@toko.id", H());
+    await s.flows.idle();
+    const second = s.lastOtp("owner@toko.id", SUBJ);
+    if (first !== second) {
+      expect(await s.flows.checkResetOtp("owner@toko.id", first, H())).toMatchObject({ ok: false });
+    }
+    expect(await s.flows.checkResetOtp("owner@toko.id", second, H())).toEqual({ ok: true });
+  });
+
+  it("kode kedaluwarsa sesudah 15 menit", async () => {
+    const s = setup();
+    await s.seed({ email: "owner@toko.id", password: "rahasia123" });
+    await s.flows.requestReset("owner@toko.id", H());
+    await s.flows.idle();
+    const otp = s.lastOtp("owner@toko.id", SUBJ);
+    advance(15 * 60_000 + 1000);
+    expect(await s.flows.checkResetOtp("owner@toko.id", otp, H())).toMatchObject({ ok: false, code: "EXPIRED" });
+    // Better Auth membuang kode kedaluwarsa setelah dilaporkan; yang penting tetap ditolak.
+    expect(await s.flows.resetPassword("owner@toko.id", otp, "passwordbaru1", H())).toMatchObject({ ok: false });
+    expect(await s.flows.login("owner@toko.id", "passwordbaru1", H())).toEqual(WRONG);
+  });
+
+  it("akun yang tak ada: kode salah dan kedaluwarsa berperilaku sama dengan akun yang ada", async () => {
+    const s = setup();
+    await s.seed({ email: "owner@toko.id", password: "rahasia123" });
+    await s.flows.requestReset("owner@toko.id", H());
+    await s.flows.requestReset("hantu@toko.id", H());
+    await s.flows.idle();
+    const wrongA = await s.flows.checkResetOtp("owner@toko.id", "000001", H());
+    const wrongB = await s.flows.checkResetOtp("hantu@toko.id", "000001", H());
+    expect(wrongA).toEqual(wrongB);
+    advance(15 * 60_000 + 1000);
+    // Pembersihan kode kedaluwarsa milik Better Auth berlaku untuk semua isian, bukan hanya akun yang ada.
+    const first = [await s.flows.checkResetOtp("owner@toko.id", "000001", H()), await s.flows.checkResetOtp("hantu@toko.id", "000001", H())];
+    for (const r of first) expect(["EXPIRED", "INVALID"]).toContain((r as { code: string }).code);
+    expect(await s.flows.checkResetOtp("owner@toko.id", "000001", H())).toEqual(await s.flows.checkResetOtp("hantu@toko.id", "000001", H()));
+  });
+
+  it("memakai username untuk akun beremail", async () => {
+    const s = setup();
+    await s.seed({ username: "budi", email: "budi@toko.id", password: "rahasia123" });
+    await s.flows.requestReset("Budi", H());
+    await s.flows.idle();
+    const otp = s.lastOtp("budi@toko.id", SUBJ);
+    expect(await s.flows.resetPassword("budi", otp, "passwordbaru1", H())).toEqual({ ok: true });
+    expect(await s.flows.login("budi", "passwordbaru1", H())).toEqual({ ok: true });
+  });
+
+  it("alamat dengan karakter berbahaya tidak pernah sampai ke mailer", async () => {
+    const s = setup();
+    for (const bad of ["a:b@toko.id", "a(b@toko.id", "a\u0000b@toko.id", "a\u0085b@toko.id", "é@toko.id", "a b@toko.id"]) {
+      expect(parseIdentifier(bad)).toBeNull();
+      expect(await s.flows.requestReset(bad, H())).toEqual({ ok: true });
+    }
+    await s.flows.idle();
+    expect(s.mails).toHaveLength(0);
+    await expect(createAccount(s.auth, { name: "X", email: "a:b@toko.id", role: "staff" })).rejects.toThrow();
+    await expect(createAccount(s.auth, { name: "X", email: "x@internal.invalid", role: "staff" })).rejects.toThrow();
+    expect(s.mails).toHaveLength(0);
+  });
+});
+
+describe("link password", () => {
+  it("berhasil sekali; kedua kali dan sesudah 24 jam EXPIRED", async () => {
+    const s = setup();
+    const { userId } = await createAccount(s.auth, { name: "Sari", username: "sari", role: "kasir" });
+    const first = await createPasswordLink(s.auth, userId);
+    const token = decodeURIComponent(new URL(first.url).searchParams.get("token") ?? "");
+    expect(first.url.startsWith("http://localhost:3000/buat-password?token=")).toBe(true);
+    expect(first.expiresAt.getTime() - Date.now()).toBe(24 * 3600_000);
+    expect(await s.flows.setPasswordByToken(token, "rahasia123", H())).toEqual({ ok: true });
+    expect(await s.flows.setPasswordByToken(token, "lainlagi123", H())).toMatchObject({ ok: false, code: "EXPIRED" });
+    expect(await s.flows.login("sari", "rahasia123", H())).toEqual({ ok: true });
+
+    const second = await createPasswordLink(s.auth, userId);
+    const t2 = decodeURIComponent(new URL(second.url).searchParams.get("token") ?? "");
+    advance(24 * 3600_000 + 1000);
+    expect(await s.flows.setPasswordByToken(t2, "rahasia123", H())).toMatchObject({ ok: false, code: "EXPIRED" });
+  });
+
+  it("link baru membatalkan yang lama; token salah dan password pendek tidak menghanguskan link", async () => {
+    const s = setup();
+    const { userId } = await createAccount(s.auth, { name: "Sari", username: "sari", role: "kasir" });
+    const a = decodeURIComponent(new URL((await createPasswordLink(s.auth, userId)).url).searchParams.get("token") ?? "");
+    const b = decodeURIComponent(new URL((await createPasswordLink(s.auth, userId)).url).searchParams.get("token") ?? "");
+    expect(await s.flows.setPasswordByToken(a, "rahasia123", H())).toMatchObject({ code: "EXPIRED" });
+    expect(await s.flows.setPasswordByToken(`${userId}.salah`, "rahasia123", H())).toMatchObject({ code: "EXPIRED" });
+    expect(await s.flows.setPasswordByToken("sampah", "rahasia123", H())).toMatchObject({ code: "EXPIRED" });
+    expect(await s.flows.setPasswordByToken(b, "pendek", H())).toMatchObject({ ok: false, code: "INVALID" });
+    expect(await s.flows.setPasswordByToken(b, "rahasia123", H())).toEqual({ ok: true });
+  });
+
+  it("reset lewat link: sesi lama keluar dan email password berubah terkirim", async () => {
+    const s = setup();
+    const id = await s.seed({ email: "owner@toko.id", password: "rahasia123" });
+    const cookie = await s.cookieFor("owner@toko.id", "rahasia123");
+    const t = decodeURIComponent(new URL((await createPasswordLink(s.auth, id)).url).searchParams.get("token") ?? "");
+    expect(await s.flows.setPasswordByToken(t, "passwordbaru1", H())).toEqual({ ok: true });
+    await s.flows.idle();
+    expect(await s.auth.api.getSession({ headers: cookie })).toBeNull();
+    expect(s.mailsTo("owner@toko.id", "Password Toko berubah")).toHaveLength(1);
+  });
+
+  it("akun tanpa email memakai alamat internal yang tidak pernah dikirimi", async () => {
+    const s = setup();
+    const { userId, inviteUrl } = await createAccount(s.auth, { name: "Sari", username: "sari", role: "kasir" });
+    expect(userId).toBeTruthy();
+    expect(inviteUrl).toContain("/buat-password?token=");
+    const user = (await s.auth.$context).internalAdapter.findUserById(userId);
+    expect((await user)?.email).toBe("sari@internal.invalid");
+    expect(s.mails).toHaveLength(0);
+  });
+
+  it("undangan dikirim ke email nyata; gagal kirim tidak membatalkan akun", async () => {
+    const s = setup();
+    s.state.sent = false;
+    const { userId } = await createAccount(s.auth, { name: "Budi", email: "Budi@Toko.ID", role: "admin" });
+    expect(userId).toBeTruthy();
+    expect(s.mailsTo("budi@toko.id", "Undangan akun Toko")).toHaveLength(1);
+    expect(s.events.some((e) => e.type === "email_failed")).toBe(true);
+    await expect(createAccount(s.auth, { name: "Budi2", email: "budi@toko.id", role: "admin" })).rejects.toThrow();
+  });
+});
+
+describe("register", () => {
+  it("allowRegister false menolak", async () => {
+    const s = setup();
+    expect(await s.flows.register({ name: "A", email: "a@toko.id", password: "rahasia123" }, H())).toMatchObject({ ok: false });
+    expect(s.mails).toHaveLength(0);
+  });
+
+  it("email terdaftar memberi hasil sama dengan email baru dan mengirim already-registered", async () => {
+    const s = setup({ allowRegister: true });
+    await s.seed({ email: "owner@toko.id", password: "rahasia123" });
+    const fresh = await s.flows.register({ name: "Baru", email: "baru@toko.id", password: "rahasia123" }, H());
+    const dup = await s.flows.register({ name: "Palsu", email: " OWNER@toko.id ", password: "lainlain123" }, H());
+    expect(fresh).toEqual({ ok: true });
+    expect(dup).toEqual(fresh);
+    expect(s.mailsTo("baru@toko.id", "Kode verifikasi")).toHaveLength(1);
+    expect(s.mailsTo("owner@toko.id", "Email Anda sudah terdaftar")).toHaveLength(1);
+    // akun yang sudah ada tidak berubah
+    expect(await s.flows.login("owner@toko.id", "rahasia123", H())).toEqual({ ok: true });
+    expect(await s.flows.login("owner@toko.id", "lainlain123", H())).toEqual(WRONG);
+  });
+
+  it("SMTP gagal: kedua jalur memberi hasil gagal yang sama", async () => {
+    const s = setup({ allowRegister: true });
+    await s.seed({ email: "owner@toko.id", password: "rahasia123" });
+    s.state.sent = false;
+    const fresh = await s.flows.register({ name: "Baru", email: "baru@toko.id", password: "rahasia123" }, H());
+    const dup = await s.flows.register({ name: "Palsu", email: "owner@toko.id", password: "rahasia123" }, H());
+    expect(fresh).toMatchObject({ ok: false, code: "ERROR" });
+    expect(dup).toEqual(fresh);
+  });
+
+  it("verifikasi email tidak membuat sesi; login sebelum verifikasi UNVERIFIED; peran terendah", async () => {
+    const s = setup({ allowRegister: true });
+    await s.flows.register({ name: "Baru", email: "baru@toko.id", password: "rahasia123" }, H());
+    expect(await s.flows.login("baru@toko.id", "salahsalah", H())).toEqual(WRONG);
+    expect(await s.flows.login("baru@toko.id", "rahasia123", H())).toMatchObject({ ok: false, code: "UNVERIFIED" });
+    const otp = s.lastOtp("baru@toko.id", "Kode verifikasi");
+    expect(await s.flows.verifyEmail("baru@toko.id", "000000" === otp ? "111111" : "000000", H())).toMatchObject({ ok: false, code: "INVALID" });
+    expect(await s.flows.verifyEmail("baru@toko.id", otp, H())).toEqual({ ok: true });
+    expect(s.db.session).toHaveLength(0);
+    expect(await s.flows.verifyEmail("baru@toko.id", otp, H())).toMatchObject({ ok: false });
+    expect(await s.flows.login("baru@toko.id", "rahasia123", H())).toEqual({ ok: true });
+    const user = (await (await s.auth.$context).internalAdapter.findUserByEmail("baru@toko.id", { includeAccounts: false }))?.user as { role?: string };
+    expect(user.role).toBe("user");
+  });
+
+  it("kirim ulang verifikasi: jeda 60 detik, 3 per 15 menit, tanpa membocorkan akun", async () => {
+    const s = setup({ allowRegister: true });
+    await s.flows.register({ name: "Baru", email: "baru@toko.id", password: "rahasia123" }, H());
+    expect(await s.flows.resendVerification("baru@toko.id", H())).toMatchObject({ ok: false, code: "LOCKED" });
+    advance(61_000);
+    expect(await s.flows.resendVerification("baru@toko.id", H())).toEqual({ ok: true });
+    expect(await s.flows.resendVerification("hantu@toko.id", H())).toEqual({ ok: true });
+    expect(s.mailsTo("baru@toko.id", "Kode verifikasi")).toHaveLength(2);
+    expect(s.mails.filter((m) => m.to === "hantu@toko.id")).toHaveLength(0);
+    // kode lama batal
+    const newest = s.lastOtp("baru@toko.id", "Kode verifikasi");
+    expect(await s.flows.verifyEmail("baru@toko.id", newest, H())).toEqual({ ok: true });
+  });
+
+  it("isian tidak valid ditolak tanpa mengirim", async () => {
+    const s = setup({ allowRegister: true });
+    for (const email of ["a:b@toko.id", "a(b@toko.id", "nomail", "x@internal.invalid"]) {
+      expect(await s.flows.register({ name: "A", email, password: "rahasia123" }, H())).toMatchObject({ ok: false, code: "INVALID" });
+    }
+    expect(await s.flows.register({ name: "A", email: "a@toko.id", password: "pendek" }, H())).toMatchObject({ ok: false, code: "INVALID" });
+    expect(s.mails).toHaveLength(0);
+  });
+});
+
+describe("ganti password", () => {
+  it("meminta password lama, mengeluarkan sesi lain, mengirim email", async () => {
+    const s = setup();
+    await s.seed({ email: "owner@toko.id", password: "rahasia123" });
+    const mine = await s.cookieFor("owner@toko.id", "rahasia123");
+    const other = await s.cookieFor("owner@toko.id", "rahasia123");
+    expect(await s.flows.changePassword("salahsalah", "passwordbaru1", mine)).toMatchObject({ ok: false, code: "INVALID" });
+    expect(await s.flows.changePassword("rahasia123", "pendek", mine)).toMatchObject({ ok: false, code: "INVALID" });
+    expect(await s.flows.changePassword("rahasia123", "passwordbaru1", mine)).toEqual({ ok: true });
+    await s.flows.idle();
+    expect(await s.auth.api.getSession({ headers: other })).toBeNull();
+    expect(s.mailsTo("owner@toko.id", "Password Toko berubah")).toHaveLength(1);
+    expect(await s.flows.login("owner@toko.id", "passwordbaru1", H())).toEqual({ ok: true });
+  });
+
+  it("tanpa sesi ditolak; menebak password lama ditahan", async () => {
+    const s = setup();
+    await s.seed({ email: "owner@toko.id", password: "rahasia123" });
+    expect(await s.flows.changePassword("rahasia123", "passwordbaru1", H())).toMatchObject({ ok: false, code: "EXPIRED" });
+    const c = await s.cookieFor("owner@toko.id", "rahasia123");
+    for (let i = 0; i < 5; i++) await s.flows.changePassword("salahsalah", "passwordbaru1", c);
+    expect(await s.flows.changePassword("rahasia123", "passwordbaru1", c)).toMatchObject({ ok: false, code: "LOCKED" });
+  });
+});
+
+describe("keamanan", () => {
+  it("endpoint HTTP bawaan yang melewati pembatas dimatikan", async () => {
+    const s = setup({ allowRegister: true });
+    for (const path of ["sign-in/email", "sign-in/username", "sign-up/email", "request-password-reset", "reset-password", "change-password", "email-otp/reset-password", "email-otp/verify-email", "email-otp/send-verification-otp", "email-otp/check-verification-otp", "sign-in/email-otp", "forget-password"]) {
+      const res = await s.auth.handler(
+        new Request(`http://localhost:3000/api/auth/${path}`, {
+          method: "POST",
+          headers: { "content-type": "application/json", origin: "http://localhost:3000" },
+          body: JSON.stringify({ email: "a@toko.id", password: "rahasia123", name: "A", otp: "123456" }),
+        }),
+      );
+      expect(res.status, path).toBe(404);
+    }
+  });
+
+  it("kode, password, dan token tidak masuk catatan kejadian maupun log", async () => {
+    const logs: string[] = [];
+    const spies = (["log", "info", "warn", "error", "debug"] as const).map((m) =>
+      vi.spyOn(console, m).mockImplementation((...a: unknown[]) => void logs.push(a.map(String).join(" "))),
+    );
+    try {
+      const s = setup({ allowRegister: true });
+      const id = await s.seed({ email: "owner@toko.id", password: "rahasia-unik-123" });
+      await s.flows.requestReset("owner@toko.id", H());
+      await s.flows.idle();
+      const otp = s.lastOtp("owner@toko.id", "Kode reset password");
+      await s.flows.resetPassword("owner@toko.id", otp, "passwordbaru-unik-9", H());
+      const link = await createPasswordLink(s.auth, id);
+      await s.flows.login("owner@toko.id", "salah-unik-777", H());
+      const blob = JSON.stringify(s.events) + logs.join("\n");
+      for (const secret of [otp, "rahasia-unik-123", "passwordbaru-unik-9", "salah-unik-777", new URL(link.url).searchParams.get("token") ?? "?"]) {
+        expect(blob).not.toContain(secret);
+      }
+    } finally {
+      spies.forEach((x) => x.mockRestore());
+    }
+  });
+
+  it("OTP dan link tersimpan ter-hash, password ter-hash", async () => {
+    const s = setup();
+    const id = await s.seed({ email: "owner@toko.id", password: "rahasia123" });
+    await s.flows.requestReset("owner@toko.id", H());
+    await s.flows.idle();
+    const otp = s.lastOtp("owner@toko.id", "Kode reset password");
+    const link = await createPasswordLink(s.auth, id);
+    const token = decodeURIComponent(new URL(link.url).searchParams.get("token") ?? "");
+    const dump = JSON.stringify(s.db);
+    expect(dump).not.toContain(`"${otp}`);
+    expect(dump).not.toContain(`:${otp}`);
+    expect(dump).not.toContain(token.slice(token.lastIndexOf(".") + 1));
+    expect(dump).not.toContain("rahasia123");
+  });
+
+  it("sesi 7 hari, diperpanjang tiap 1 hari", async () => {
+    const s = setup();
+    const ctx = await s.auth.$context;
+    expect(ctx.options.session?.expiresIn).toBe(604800);
+    expect(ctx.options.session?.updateAge).toBe(86400);
+    expect(ctx.options.emailAndPassword?.minPasswordLength).toBe(8);
+  });
+});
