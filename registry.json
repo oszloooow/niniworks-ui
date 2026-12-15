@@ -113,6 +113,28 @@
       ]
     },
     {
+      "name": "pages",
+      "type": "registry:block",
+      "title": "Halaman Wajib",
+      "description": "Pengguna dan peran, profil, pengaturan usaha, riwayat aktivitas, 403, 404, dan error. Hanya tampilan: server wajib menegakkan izin.",
+      "dependencies": ["lucide-react"],
+      "registryDependencies": [
+        "https://template.niniworks.com/r/niniworks-base.json",
+        "https://template.niniworks.com/r/form-kit.json",
+        "https://template.niniworks.com/r/feedback.json",
+        "https://template.niniworks.com/r/data-table.json",
+        "https://template.niniworks.com/r/auth.json"
+      ],
+      "files": [
+        { "path": "src/ui/niniworks/pages/permissions.ts", "type": "registry:file", "target": "src/ui/niniworks/pages/permissions.ts" },
+        { "path": "src/ui/niniworks/pages/system-screen.tsx", "type": "registry:file", "target": "src/ui/niniworks/pages/system-screen.tsx" },
+        { "path": "src/ui/niniworks/pages/audit-screen.tsx", "type": "registry:file", "target": "src/ui/niniworks/pages/audit-screen.tsx" },
+        { "path": "src/ui/niniworks/pages/settings-screen.tsx", "type": "registry:file", "target": "src/ui/niniworks/pages/settings-screen.tsx" },
+        { "path": "src/ui/niniworks/pages/profile-screen.tsx", "type": "registry:file", "target": "src/ui/niniworks/pages/profile-screen.tsx" },
+        { "path": "src/ui/niniworks/pages/users-screen.tsx", "type": "registry:file", "target": "src/ui/niniworks/pages/users-screen.tsx" }
+      ]
+    },
+    {
       "name": "niniworks-all",
       "type": "registry:block",
       "title": "Niniworks Complete UI Kit",
@@ -156,6 +178,12 @@
         { "path": "src/ui/niniworks/auth/forgot-password-screen.tsx", "type": "registry:file", "target": "src/ui/niniworks/auth/forgot-password-screen.tsx" },
         { "path": "src/ui/niniworks/auth/set-password-screen.tsx", "type": "registry:file", "target": "src/ui/niniworks/auth/set-password-screen.tsx" },
         { "path": "src/ui/niniworks/auth/change-password-form.tsx", "type": "registry:file", "target": "src/ui/niniworks/auth/change-password-form.tsx" },
+        { "path": "src/ui/niniworks/pages/permissions.ts", "type": "registry:file", "target": "src/ui/niniworks/pages/permissions.ts" },
+        { "path": "src/ui/niniworks/pages/system-screen.tsx", "type": "registry:file", "target": "src/ui/niniworks/pages/system-screen.tsx" },
+        { "path": "src/ui/niniworks/pages/audit-screen.tsx", "type": "registry:file", "target": "src/ui/niniworks/pages/audit-screen.tsx" },
+        { "path": "src/ui/niniworks/pages/settings-screen.tsx", "type": "registry:file", "target": "src/ui/niniworks/pages/settings-screen.tsx" },
+        { "path": "src/ui/niniworks/pages/profile-screen.tsx", "type": "registry:file", "target": "src/ui/niniworks/pages/profile-screen.tsx" },
+        { "path": "src/ui/niniworks/pages/users-screen.tsx", "type": "registry:file", "target": "src/ui/niniworks/pages/users-screen.tsx" },
         { "path": "src/ui/niniworks/index.ts", "type": "registry:file", "target": "src/ui/niniworks/index.ts" }
       ]
     },

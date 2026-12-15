@@ -17,7 +17,9 @@ createServer(async (req, res) => {
     res.writeHead(200, { "content-type": types[extname(file)] ?? "application/octet-stream", "content-length": body.length });
     res.end(body);
   } catch {
-    res.writeHead(404, { "content-length": 0 });
-    res.end();
+    // Seperti hosting statis: alamat yang tidak ada dijawab 404.html.
+    const body = await readFile(join("out", "404.html")).catch(() => Buffer.alloc(0));
+    res.writeHead(404, { "content-type": "text/html; charset=utf-8", "content-length": body.length });
+    res.end(body);
   }
 }).listen(Number(process.argv[2]), "127.0.0.1");

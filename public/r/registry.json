@@ -37,7 +37,8 @@
       "files": [
         { "path": "src/ui/niniworks/nav-logic.ts", "type": "registry:file", "target": "src/ui/niniworks/nav-logic.ts" },
         { "path": "src/ui/niniworks/topbar-menus.tsx", "type": "registry:file", "target": "src/ui/niniworks/topbar-menus.tsx" },
-        { "path": "src/ui/niniworks/app-shell.tsx", "type": "registry:file", "target": "src/ui/niniworks/app-shell.tsx" }
+        { "path": "src/ui/niniworks/app-shell.tsx", "type": "registry:file", "target": "src/ui/niniworks/app-shell.tsx" },
+        { "path": "src/ui/niniworks/breadcrumbs.tsx", "type": "registry:file", "target": "src/ui/niniworks/breadcrumbs.tsx" }
       ]
     },
     {
@@ -52,7 +53,8 @@
       ],
       "files": [
         { "path": "src/ui/niniworks/table-logic.ts", "type": "registry:file", "target": "src/ui/niniworks/table-logic.ts" },
-        { "path": "src/ui/niniworks/data-table.tsx", "type": "registry:file", "target": "src/ui/niniworks/data-table.tsx" }
+        { "path": "src/ui/niniworks/data-table.tsx", "type": "registry:file", "target": "src/ui/niniworks/data-table.tsx" },
+        { "path": "src/ui/niniworks/url-state.ts", "type": "registry:file", "target": "src/ui/niniworks/url-state.ts" }
       ]
     },
     {
@@ -83,7 +85,9 @@
       "files": [
         { "path": "src/ui/niniworks/overlay.tsx", "type": "registry:file", "target": "src/ui/niniworks/overlay.tsx" },
         { "path": "src/ui/niniworks/toast.tsx", "type": "registry:file", "target": "src/ui/niniworks/toast.tsx" },
-        { "path": "src/ui/niniworks/confirm-dialog.tsx", "type": "registry:file", "target": "src/ui/niniworks/confirm-dialog.tsx" }
+        { "path": "src/ui/niniworks/confirm-dialog.tsx", "type": "registry:file", "target": "src/ui/niniworks/confirm-dialog.tsx" },
+        { "path": "src/ui/niniworks/back-close.ts", "type": "registry:file", "target": "src/ui/niniworks/back-close.ts" },
+        { "path": "src/ui/niniworks/form-overlay.tsx", "type": "registry:file", "target": "src/ui/niniworks/form-overlay.tsx" }
       ]
     },
     {
@@ -106,6 +110,28 @@
         { "path": "src/ui/niniworks/auth/forgot-password-screen.tsx", "type": "registry:file", "target": "src/ui/niniworks/auth/forgot-password-screen.tsx" },
         { "path": "src/ui/niniworks/auth/set-password-screen.tsx", "type": "registry:file", "target": "src/ui/niniworks/auth/set-password-screen.tsx" },
         { "path": "src/ui/niniworks/auth/change-password-form.tsx", "type": "registry:file", "target": "src/ui/niniworks/auth/change-password-form.tsx" }
+      ]
+    },
+    {
+      "name": "pages",
+      "type": "registry:block",
+      "title": "Halaman Wajib",
+      "description": "Pengguna dan peran, profil, pengaturan usaha, riwayat aktivitas, 403, 404, dan error. Hanya tampilan: server wajib menegakkan izin.",
+      "dependencies": ["lucide-react"],
+      "registryDependencies": [
+        "https://template.niniworks.com/r/niniworks-base.json",
+        "https://template.niniworks.com/r/form-kit.json",
+        "https://template.niniworks.com/r/feedback.json",
+        "https://template.niniworks.com/r/data-table.json",
+        "https://template.niniworks.com/r/auth.json"
+      ],
+      "files": [
+        { "path": "src/ui/niniworks/pages/permissions.ts", "type": "registry:file", "target": "src/ui/niniworks/pages/permissions.ts" },
+        { "path": "src/ui/niniworks/pages/system-screen.tsx", "type": "registry:file", "target": "src/ui/niniworks/pages/system-screen.tsx" },
+        { "path": "src/ui/niniworks/pages/audit-screen.tsx", "type": "registry:file", "target": "src/ui/niniworks/pages/audit-screen.tsx" },
+        { "path": "src/ui/niniworks/pages/settings-screen.tsx", "type": "registry:file", "target": "src/ui/niniworks/pages/settings-screen.tsx" },
+        { "path": "src/ui/niniworks/pages/profile-screen.tsx", "type": "registry:file", "target": "src/ui/niniworks/pages/profile-screen.tsx" },
+        { "path": "src/ui/niniworks/pages/users-screen.tsx", "type": "registry:file", "target": "src/ui/niniworks/pages/users-screen.tsx" }
       ]
     },
     {
@@ -134,6 +160,10 @@
         { "path": "src/ui/niniworks/overlay.tsx", "type": "registry:file", "target": "src/ui/niniworks/overlay.tsx" },
         { "path": "src/ui/niniworks/toast.tsx", "type": "registry:file", "target": "src/ui/niniworks/toast.tsx" },
         { "path": "src/ui/niniworks/confirm-dialog.tsx", "type": "registry:file", "target": "src/ui/niniworks/confirm-dialog.tsx" },
+        { "path": "src/ui/niniworks/back-close.ts", "type": "registry:file", "target": "src/ui/niniworks/back-close.ts" },
+        { "path": "src/ui/niniworks/form-overlay.tsx", "type": "registry:file", "target": "src/ui/niniworks/form-overlay.tsx" },
+        { "path": "src/ui/niniworks/breadcrumbs.tsx", "type": "registry:file", "target": "src/ui/niniworks/breadcrumbs.tsx" },
+        { "path": "src/ui/niniworks/url-state.ts", "type": "registry:file", "target": "src/ui/niniworks/url-state.ts" },
         { "path": "src/ui/niniworks/brand-footer.tsx", "type": "registry:file", "target": "src/ui/niniworks/brand-footer.tsx" },
         { "path": "src/ui/niniworks/nav-logic.ts", "type": "registry:file", "target": "src/ui/niniworks/nav-logic.ts" },
         { "path": "src/ui/niniworks/topbar-menus.tsx", "type": "registry:file", "target": "src/ui/niniworks/topbar-menus.tsx" },
@@ -148,6 +178,12 @@
         { "path": "src/ui/niniworks/auth/forgot-password-screen.tsx", "type": "registry:file", "target": "src/ui/niniworks/auth/forgot-password-screen.tsx" },
         { "path": "src/ui/niniworks/auth/set-password-screen.tsx", "type": "registry:file", "target": "src/ui/niniworks/auth/set-password-screen.tsx" },
         { "path": "src/ui/niniworks/auth/change-password-form.tsx", "type": "registry:file", "target": "src/ui/niniworks/auth/change-password-form.tsx" },
+        { "path": "src/ui/niniworks/pages/permissions.ts", "type": "registry:file", "target": "src/ui/niniworks/pages/permissions.ts" },
+        { "path": "src/ui/niniworks/pages/system-screen.tsx", "type": "registry:file", "target": "src/ui/niniworks/pages/system-screen.tsx" },
+        { "path": "src/ui/niniworks/pages/audit-screen.tsx", "type": "registry:file", "target": "src/ui/niniworks/pages/audit-screen.tsx" },
+        { "path": "src/ui/niniworks/pages/settings-screen.tsx", "type": "registry:file", "target": "src/ui/niniworks/pages/settings-screen.tsx" },
+        { "path": "src/ui/niniworks/pages/profile-screen.tsx", "type": "registry:file", "target": "src/ui/niniworks/pages/profile-screen.tsx" },
+        { "path": "src/ui/niniworks/pages/users-screen.tsx", "type": "registry:file", "target": "src/ui/niniworks/pages/users-screen.tsx" },
         { "path": "src/ui/niniworks/index.ts", "type": "registry:file", "target": "src/ui/niniworks/index.ts" }
       ]
     },
