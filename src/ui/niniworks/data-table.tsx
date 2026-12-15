@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import {
   ArrowDown,
   ArrowUp,
@@ -13,7 +13,8 @@ import {
 import { cn } from "./cn";
 import { Disclosure } from "./accordion";
 import { SearchInput } from "./form";
-import { EmptyState } from "./states";
+import { EmptyState, ErrorState, Skeleton } from "./states";
+import { readListState, writeListState } from "./url-state";
 import {
   filterRows,
   nextSort,
@@ -72,6 +73,11 @@ export function DataTable<T>({
   toolbarExtra,
   emptyTitle = "Belum ada data",
   emptyDescription = "Data yang ditambahkan akan tampil di sini.",
+  loading = false,
+  error = null,
+  onRetry,
+  urlState = false,
+  filters,
 }: {
   rows: T[];
   columns: ColumnDef<T>[];
@@ -84,6 +90,15 @@ export function DataTable<T>({
   toolbarExtra?: ReactNode;
   emptyTitle?: string;
   emptyDescription?: string;
+  /** Data sedang dimuat: tampil kerangka baris. */
+  loading?: boolean;
+  /** Pesan gagal memuat; tampil bersama tombol Coba lagi (`onRetry`). */
+  error?: string | null;
+  onRetry?: () => void;
+  /** Simpan cari, urutan, dan halaman di alamat (bertahan saat refresh, bisa dibagikan). */
+  urlState?: boolean;
+  /** Filter milik halaman; ikut ditulis ke alamat bila `urlState`. */
+  filters?: Record<string, string>;
 }) {
   const [query, setQuery] = useState("");
   const [sort, setSort] = useState<{ key: string | null; dir: SortDir }>({
@@ -93,6 +108,31 @@ export function DataTable<T>({
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(defaultPageSize);
   const [density, setDensity] = useState<TableDensity>(defaultDensity);
+  const [restored, setRestored] = useState(!urlState);
+
+  // Pulihkan dari alamat setelah hidrasi (alamat tidak ada saat build statis).
+  useEffect(() => {
+    if (!urlState) return;
+    const saved = readListState(new URLSearchParams(window.location.search));
+    setQuery(saved.search);
+    setSort({ key: saved.sort, dir: saved.dir });
+    setPage(saved.page);
+    setRestored(true);
+  }, [urlState]);
+
+  const filterKey = JSON.stringify(filters ?? {});
+  const lastFilterKey = useRef(filterKey);
+  // Filter yang dipulihkan halaman dari alamat (satu putaran dengan pemulihan tabel)
+  // tidak boleh mengembalikan nomor halaman ke 1.
+  const justRestoring = useRef(urlState);
+  useEffect(() => {
+    if (lastFilterKey.current === filterKey) return;
+    lastFilterKey.current = filterKey;
+    if (!justRestoring.current) setPage(1);
+  }, [filterKey]);
+  useEffect(() => {
+    if (restored) justRestoring.current = false;
+  }, [restored]);
 
   const searchableGetters = useMemo(
     () =>
@@ -117,6 +157,21 @@ export function DataTable<T>({
       : filtered;
     return paginate(sorted, page, pageSize);
   }, [rows, query, searchableGetters, sort, columns, page, pageSize]);
+
+  useEffect(() => {
+    if (!urlState || !restored) return;
+    const qs = writeListState({
+      search: query,
+      sort: sort.key,
+      dir: sort.dir,
+      page: processed.page,
+      filters: JSON.parse(filterKey) as Record<string, string>,
+    });
+    const next = window.location.pathname + (qs ? `?${qs}` : "") + window.location.hash;
+    if (next !== window.location.pathname + window.location.search + window.location.hash) {
+      window.history.replaceState(window.history.state, "", next);
+    }
+  }, [urlState, restored, query, sort, processed.page, filterKey]);
 
   const primaryCols = useMemo(
     () => columns.filter((c) => (c.priority ?? 1) === 1),
@@ -208,8 +263,22 @@ export function DataTable<T>({
         </div>
       </div>
 
-      {/* Keadaan Kosong */}
-      {processed.total === 0 ? (
+      {error !== null ? (
+        <div className="rounded-card border-[1.5px] border-line-strong bg-canvas">
+          <ErrorState message={error} onRetry={onRetry ?? (() => {})} />
+        </div>
+      ) : loading ? (
+        <div
+          role="status"
+          aria-label="Memuat data"
+          aria-busy="true"
+          className="space-y-3 rounded-card border-[1.5px] border-line-strong bg-canvas p-4"
+        >
+          {Array.from({ length: 5 }, (_, i) => (
+            <Skeleton key={i} className="h-11 w-full" />
+          ))}
+        </div>
+      ) : processed.total === 0 ? (
         <div className="rounded-card border-[1.5px] border-line-strong bg-canvas">
           <EmptyState
             icon={<SearchX />}

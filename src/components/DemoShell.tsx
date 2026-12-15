@@ -12,7 +12,8 @@ import { demoAuth } from "@/components/demo-auth";
 import { AppShell, type NavItem } from "@/ui/niniworks/app-shell";
 import { ChangePasswordForm } from "@/ui/niniworks/auth/change-password-form";
 import { cn } from "@/ui/niniworks/cn";
-import { Modal } from "@/ui/niniworks/overlay";
+import type { Crumb } from "@/ui/niniworks/breadcrumbs";
+import { Modal, type ShellProfile } from "@/ui/niniworks/overlay";
 import { useToast } from "@/ui/niniworks/toast";
 
 const ACCENTS = [
@@ -71,7 +72,17 @@ const NOTIFICATIONS = [
   { id: "3", title: "Laporan minggu lalu sudah dikirim", read: true },
 ];
 
-export function DemoShell({ children }: { children: ReactNode }) {
+export function DemoShell({
+  children,
+  breadcrumbs,
+  profile,
+  pageTitle,
+}: {
+  children: ReactNode;
+  breadcrumbs?: Crumb[];
+  profile?: ShellProfile;
+  pageTitle?: string;
+}) {
   const [accent, setAccent] = useState("#ff6a00");
   const [changingPassword, setChangingPassword] = useState(false);
   const { toast } = useToast();
@@ -93,6 +104,9 @@ export function DemoShell({ children }: { children: ReactNode }) {
       appSubtitle="Template & Registry"
       logoSrc="/brand/niniworks-logo-orange.png"
       navItems={NAV_ITEMS}
+      breadcrumbs={breadcrumbs}
+      profile={profile}
+      pageTitle={pageTitle}
       topRight={
         <div
           className="hidden items-center gap-1.5 rounded-full border border-line bg-canvas px-2.5 py-1 sm:flex"

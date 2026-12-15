@@ -1,0 +1,136 @@
+"use client";
+
+import { useEffect, useId, useRef, useState, type FormEvent, type ReactNode } from "react";
+import { Button } from "./button";
+import { Drawer, Modal } from "./overlay";
+
+/**
+ * Form di pop-up atau panel samping. Menutup (tombol, klik luar, Esc, Back) saat `dirty`
+ * minta konfirmasi dulu. `onSubmit` berjalan sekali; gagal (lempar error) menahan form
+ * terbuka dengan pesan errornya, berhasil memanggil `onClose`.
+ */
+export function FormOverlay({
+  open,
+  variant,
+  title,
+  dirty,
+  onClose,
+  onSubmit,
+  submitLabel = "Simpan",
+  children,
+}: {
+  open: boolean;
+  variant: "modal" | "drawer";
+  title: string;
+  dirty: boolean;
+  onClose: () => void;
+  onSubmit: () => Promise<void>;
+  submitLabel?: string;
+  children: ReactNode;
+}) {
+  const formId = useId();
+  const running = useRef(false);
+  const live = useRef({ dirty, busy: false });
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [asking, setAsking] = useState(false);
+  useEffect(() => {
+    live.current = { dirty, busy };
+  });
+
+  // Ditutup dari mana pun: sisa pesan dan pertanyaan tidak ikut ke pembukaan berikutnya.
+  if (!open && (error !== null || asking)) {
+    setError(null);
+    setAsking(false);
+  }
+
+  function requestClose() {
+    if (running.current) return;
+    if (dirty) setAsking(true);
+    else onClose();
+  }
+
+  async function submit(e: FormEvent) {
+    e.preventDefault();
+    if (running.current) return;
+    running.current = true;
+    setBusy(true);
+    setError(null);
+    let ok = false;
+    try {
+      await onSubmit();
+      ok = true;
+    } catch (err) {
+      setError((err instanceof Error && err.message) || "Gagal menyimpan. Coba lagi.");
+    }
+    running.current = false;
+    setBusy(false);
+    if (ok) onClose();
+  }
+
+  const footer = (
+    <>
+      <Button variant="secondary" onClick={requestClose} disabled={busy}>
+        Batal
+      </Button>
+      <Button type="submit" form={formId} loading={busy}>
+        {submitLabel}
+      </Button>
+    </>
+  );
+
+  const body = (
+    <form id={formId} onSubmit={submit} noValidate className="space-y-4">
+      {asking && (
+        // Konfirmasi di dalam dialog yang sama: dialog kedua di atas dialog modal
+        // ditutup sendiri oleh Chromium bila dibuka dari Back atau klik latar.
+        <div
+          role="dialog"
+          aria-label="Buang perubahan?"
+          className="rounded-card border-[1.5px] border-line-strong bg-canvas p-4"
+        >
+          <p className="text-base font-bold text-ink">Buang perubahan?</p>
+          <p className="mt-1 text-sm text-ink-muted">
+            Isian yang sudah diubah belum disimpan dan akan hilang.
+          </p>
+          <div className="mt-4 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+            <Button variant="secondary" onClick={() => setAsking(false)}>
+              Lanjut mengisi
+            </Button>
+            <Button
+              variant="danger"
+              onClick={() => {
+                setAsking(false);
+                onClose();
+              }}
+            >
+              Buang
+            </Button>
+          </div>
+        </div>
+      )}
+      {children}
+      {error && (
+        <p role="alert" className="break-words text-sm font-semibold text-danger">
+          {error}
+        </p>
+      )}
+    </form>
+  );
+
+  const common = {
+    open,
+    title,
+    onClose: requestClose,
+    closeDisabled: busy,
+    backCloses: true,
+    backKeep: () => live.current.dirty || live.current.busy,
+    footer,
+  };
+
+  return variant === "modal" ? (
+    <Modal {...common}>{body}</Modal>
+  ) : (
+    <Drawer {...common}>{body}</Drawer>
+  );
+}

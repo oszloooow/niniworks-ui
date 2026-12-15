@@ -37,7 +37,8 @@
       "files": [
         { "path": "src/ui/niniworks/nav-logic.ts", "type": "registry:file", "target": "src/ui/niniworks/nav-logic.ts" },
         { "path": "src/ui/niniworks/topbar-menus.tsx", "type": "registry:file", "target": "src/ui/niniworks/topbar-menus.tsx" },
-        { "path": "src/ui/niniworks/app-shell.tsx", "type": "registry:file", "target": "src/ui/niniworks/app-shell.tsx" }
+        { "path": "src/ui/niniworks/app-shell.tsx", "type": "registry:file", "target": "src/ui/niniworks/app-shell.tsx" },
+        { "path": "src/ui/niniworks/breadcrumbs.tsx", "type": "registry:file", "target": "src/ui/niniworks/breadcrumbs.tsx" }
       ]
     },
     {
@@ -52,7 +53,8 @@
       ],
       "files": [
         { "path": "src/ui/niniworks/table-logic.ts", "type": "registry:file", "target": "src/ui/niniworks/table-logic.ts" },
-        { "path": "src/ui/niniworks/data-table.tsx", "type": "registry:file", "target": "src/ui/niniworks/data-table.tsx" }
+        { "path": "src/ui/niniworks/data-table.tsx", "type": "registry:file", "target": "src/ui/niniworks/data-table.tsx" },
+        { "path": "src/ui/niniworks/url-state.ts", "type": "registry:file", "target": "src/ui/niniworks/url-state.ts" }
       ]
     },
     {
@@ -83,7 +85,9 @@
       "files": [
         { "path": "src/ui/niniworks/overlay.tsx", "type": "registry:file", "target": "src/ui/niniworks/overlay.tsx" },
         { "path": "src/ui/niniworks/toast.tsx", "type": "registry:file", "target": "src/ui/niniworks/toast.tsx" },
-        { "path": "src/ui/niniworks/confirm-dialog.tsx", "type": "registry:file", "target": "src/ui/niniworks/confirm-dialog.tsx" }
+        { "path": "src/ui/niniworks/confirm-dialog.tsx", "type": "registry:file", "target": "src/ui/niniworks/confirm-dialog.tsx" },
+        { "path": "src/ui/niniworks/back-close.ts", "type": "registry:file", "target": "src/ui/niniworks/back-close.ts" },
+        { "path": "src/ui/niniworks/form-overlay.tsx", "type": "registry:file", "target": "src/ui/niniworks/form-overlay.tsx" }
       ]
     },
     {
@@ -134,6 +138,10 @@
         { "path": "src/ui/niniworks/overlay.tsx", "type": "registry:file", "target": "src/ui/niniworks/overlay.tsx" },
         { "path": "src/ui/niniworks/toast.tsx", "type": "registry:file", "target": "src/ui/niniworks/toast.tsx" },
         { "path": "src/ui/niniworks/confirm-dialog.tsx", "type": "registry:file", "target": "src/ui/niniworks/confirm-dialog.tsx" },
+        { "path": "src/ui/niniworks/back-close.ts", "type": "registry:file", "target": "src/ui/niniworks/back-close.ts" },
+        { "path": "src/ui/niniworks/form-overlay.tsx", "type": "registry:file", "target": "src/ui/niniworks/form-overlay.tsx" },
+        { "path": "src/ui/niniworks/breadcrumbs.tsx", "type": "registry:file", "target": "src/ui/niniworks/breadcrumbs.tsx" },
+        { "path": "src/ui/niniworks/url-state.ts", "type": "registry:file", "target": "src/ui/niniworks/url-state.ts" },
         { "path": "src/ui/niniworks/brand-footer.tsx", "type": "registry:file", "target": "src/ui/niniworks/brand-footer.tsx" },
         { "path": "src/ui/niniworks/nav-logic.ts", "type": "registry:file", "target": "src/ui/niniworks/nav-logic.ts" },
         { "path": "src/ui/niniworks/topbar-menus.tsx", "type": "registry:file", "target": "src/ui/niniworks/topbar-menus.tsx" },

@@ -10,7 +10,8 @@ import {
   PanelLeft,
 } from "lucide-react";
 import { cn } from "./cn";
-import { Drawer } from "./overlay";
+import { Breadcrumbs, type Crumb } from "./breadcrumbs";
+import { Drawer, ShellProfileContext, type ShellProfile } from "./overlay";
 import { BrandFooter } from "./brand-footer";
 import { groupNav, isRouteActive, matchNav, visibleNav } from "./nav-logic";
 import {
@@ -72,6 +73,8 @@ export function AppShell({
   can = () => false,
   notifications,
   account,
+  breadcrumbs,
+  profile = "web",
   children,
 }: {
   appName: string;
@@ -86,6 +89,10 @@ export function AppShell({
   can?: (permission: string) => boolean;
   notifications?: AppNotification[];
   account?: AppAccount;
+  /** Jalur halaman; tampil bila ada dua item atau lebih. Tidak dipakai di profil kiosk. */
+  breadcrumbs?: Crumb[];
+  /** "kiosk": satu layar tanpa breadcrumb; tombol Back menutup panel yang terbuka. */
+  profile?: ShellProfile;
   children: ReactNode;
 }) {
   const pathname = usePathname() || "/";
@@ -153,6 +160,7 @@ export function AppShell({
   }
 
   return (
+    <ShellProfileContext.Provider value={profile}>
     <div className="flex min-h-dvh w-full max-w-full bg-canvas text-ink">
       {/* Sidebar Desktop (>=1024px) & Rail Tablet (768–1023px) */}
       <aside
@@ -331,6 +339,7 @@ export function AppShell({
 
         {/* Konten Halaman */}
         <main className="mx-auto w-full max-w-7xl min-w-0 flex-1 px-4 pb-24 pt-5 sm:px-6 md:pb-10 md:pt-7">
+          {profile !== "kiosk" && breadcrumbs && <Breadcrumbs items={breadcrumbs} />}
           {children}
         </main>
       </div>
@@ -403,5 +412,6 @@ export function AppShell({
         <BrandFooter className="mt-4" />
       </Drawer>
     </div>
+    </ShellProfileContext.Provider>
   );
 }
