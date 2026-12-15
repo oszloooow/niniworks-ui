@@ -2,6 +2,7 @@
 
 import { useEffect, useId, useRef, useState } from "react";
 import { Button } from "./button";
+import { copy } from "./copy";
 import { Modal } from "./overlay";
 
 /**
@@ -71,7 +72,7 @@ export function ConfirmDialog({
       footer={
         <>
           <Button variant="secondary" onClick={close} disabled={busy}>
-            Batal
+            {copy.cancel}
           </Button>
           <Button variant="danger" onClick={confirm} loading={busy}>
             {confirmLabel}

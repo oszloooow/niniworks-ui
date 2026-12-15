@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import { RotateCw, TriangleAlert } from "lucide-react";
 import { Button } from "./button";
+import { copy } from "./copy";
 import { cn } from "./cn";
 
 export function EmptyState({
@@ -61,7 +62,7 @@ export function ErrorState({ message, onRetry }: { message: string; onRetry?: ()
         action={
           onRetry && (
             <Button variant="secondary" onClick={onRetry} leftIcon={<RotateCw className="h-4 w-4" />}>
-              Coba lagi
+              {copy.retry}
             </Button>
           )
         }

@@ -3,6 +3,7 @@
 import { useEffect, useId, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { releaseTopBackEntry } from "./back-close";
 import { Button } from "./button";
+import { copy } from "./copy";
 import { Drawer, Modal } from "./overlay";
 
 /**
@@ -17,7 +18,7 @@ export function FormOverlay({
   dirty,
   onClose,
   onSubmit,
-  submitLabel = "Simpan",
+  submitLabel = copy.save,
   children,
 }: {
   open: boolean;
@@ -97,7 +98,7 @@ export function FormOverlay({
   const footer = (
     <>
       <Button variant="secondary" onClick={requestClose} disabled={busy || asking}>
-        Batal
+        {copy.cancel}
       </Button>
       <Button type="submit" form={formId} loading={busy} disabled={asking}>
         {submitLabel}

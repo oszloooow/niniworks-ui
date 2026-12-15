@@ -21,7 +21,9 @@
         { "path": "src/ui/niniworks/states.tsx", "type": "registry:file", "target": "src/ui/niniworks/states.tsx" },
         { "path": "src/ui/niniworks/accordion.tsx", "type": "registry:file", "target": "src/ui/niniworks/accordion.tsx" },
         { "path": "src/ui/niniworks/tabs.tsx", "type": "registry:file", "target": "src/ui/niniworks/tabs.tsx" },
-        { "path": "src/ui/niniworks/brand-footer.tsx", "type": "registry:file", "target": "src/ui/niniworks/brand-footer.tsx" }
+        { "path": "src/ui/niniworks/brand-footer.tsx", "type": "registry:file", "target": "src/ui/niniworks/brand-footer.tsx" },
+        { "path": "src/ui/niniworks/copy.ts", "type": "registry:file", "target": "src/ui/niniworks/copy.ts" },
+        { "path": "src/ui/niniworks/identity.ts", "type": "registry:file", "target": "src/ui/niniworks/identity.ts" }
       ]
     },
     {
@@ -165,6 +167,8 @@
         { "path": "src/ui/niniworks/breadcrumbs.tsx", "type": "registry:file", "target": "src/ui/niniworks/breadcrumbs.tsx" },
         { "path": "src/ui/niniworks/url-state.ts", "type": "registry:file", "target": "src/ui/niniworks/url-state.ts" },
         { "path": "src/ui/niniworks/brand-footer.tsx", "type": "registry:file", "target": "src/ui/niniworks/brand-footer.tsx" },
+        { "path": "src/ui/niniworks/copy.ts", "type": "registry:file", "target": "src/ui/niniworks/copy.ts" },
+        { "path": "src/ui/niniworks/identity.ts", "type": "registry:file", "target": "src/ui/niniworks/identity.ts" },
         { "path": "src/ui/niniworks/nav-logic.ts", "type": "registry:file", "target": "src/ui/niniworks/nav-logic.ts" },
         { "path": "src/ui/niniworks/topbar-menus.tsx", "type": "registry:file", "target": "src/ui/niniworks/topbar-menus.tsx" },
         { "path": "src/ui/niniworks/app-shell.tsx", "type": "registry:file", "target": "src/ui/niniworks/app-shell.tsx" },
