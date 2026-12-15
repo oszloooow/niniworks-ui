@@ -15,7 +15,7 @@ interface Mail {
   text: string;
 }
 
-function setup(o: { allowRegister?: boolean } = {}) {
+function setup(o: { allowRegister?: boolean; google?: { clientId: string; clientSecret: string } } = {}) {
   const db = { user: [], session: [], account: [], verification: [] };
   const mails: Mail[] = [];
   const events: { type: string; userId?: string }[] = [];
@@ -31,6 +31,7 @@ function setup(o: { allowRegister?: boolean } = {}) {
     appName: "Toko",
     mailer,
     allowRegister: o.allowRegister,
+    google: o.google,
     onEvent: (e) => events.push(e),
   });
   const flows = createFlows(auth);
@@ -42,7 +43,7 @@ function setup(o: { allowRegister?: boolean } = {}) {
   /** Akun lengkap lewat jalur undangan. */
   async function seed(d: { name?: string; username?: string; email?: string; password: string; role?: string }) {
     const { userId, inviteUrl } = await createAccount(auth, { name: d.name ?? "Budi", username: d.username, email: d.email, role: d.role ?? "owner" });
-    const token = decodeURIComponent(new URL(inviteUrl).searchParams.get("token") ?? "");
+    const token = tokenOf(inviteUrl);
     expect(await flows.setPasswordByToken(token, d.password, H())).toEqual({ ok: true });
     return userId;
   }
@@ -52,6 +53,9 @@ function setup(o: { allowRegister?: boolean } = {}) {
   }
   return { auth, flows, db, mails, events, state, mailsTo, lastOtp, seed, cookieFor };
 }
+
+/** Token ada di fragmen (#token=...), bukan query, supaya tidak masuk log akses server. */
+const tokenOf = (url: string) => new URLSearchParams(new URL(url).hash.slice(1)).get("token") ?? "";
 
 const advance = (ms: number) => vi.setSystemTime(Date.now() + ms);
 
@@ -314,15 +318,16 @@ describe("link password", () => {
     const s = setup();
     const { userId } = await createAccount(s.auth, { name: "Sari", username: "sari", role: "kasir" });
     const first = await createPasswordLink(s.auth, userId);
-    const token = decodeURIComponent(new URL(first.url).searchParams.get("token") ?? "");
-    expect(first.url.startsWith("http://localhost:3000/buat-password?token=")).toBe(true);
+    const token = tokenOf(first.url);
+    expect(first.url.startsWith("http://localhost:3000/buat-password#token=")).toBe(true);
+    expect(first.url).not.toContain("?");
     expect(first.expiresAt.getTime() - Date.now()).toBe(24 * 3600_000);
     expect(await s.flows.setPasswordByToken(token, "rahasia123", H())).toEqual({ ok: true });
     expect(await s.flows.setPasswordByToken(token, "lainlagi123", H())).toMatchObject({ ok: false, code: "EXPIRED" });
     expect(await s.flows.login("sari", "rahasia123", H())).toEqual({ ok: true });
 
     const second = await createPasswordLink(s.auth, userId);
-    const t2 = decodeURIComponent(new URL(second.url).searchParams.get("token") ?? "");
+    const t2 = tokenOf(second.url);
     advance(24 * 3600_000 + 1000);
     expect(await s.flows.setPasswordByToken(t2, "rahasia123", H())).toMatchObject({ ok: false, code: "EXPIRED" });
   });
@@ -330,8 +335,8 @@ describe("link password", () => {
   it("link baru membatalkan yang lama; token salah dan password pendek tidak menghanguskan link", async () => {
     const s = setup();
     const { userId } = await createAccount(s.auth, { name: "Sari", username: "sari", role: "kasir" });
-    const a = decodeURIComponent(new URL((await createPasswordLink(s.auth, userId)).url).searchParams.get("token") ?? "");
-    const b = decodeURIComponent(new URL((await createPasswordLink(s.auth, userId)).url).searchParams.get("token") ?? "");
+    const a = tokenOf((await createPasswordLink(s.auth, userId)).url);
+    const b = tokenOf((await createPasswordLink(s.auth, userId)).url);
     expect(await s.flows.setPasswordByToken(a, "rahasia123", H())).toMatchObject({ code: "EXPIRED" });
     expect(await s.flows.setPasswordByToken(`${userId}.salah`, "rahasia123", H())).toMatchObject({ code: "EXPIRED" });
     expect(await s.flows.setPasswordByToken("sampah", "rahasia123", H())).toMatchObject({ code: "EXPIRED" });
@@ -343,7 +348,7 @@ describe("link password", () => {
     const s = setup();
     const id = await s.seed({ email: "owner@toko.id", password: "rahasia123" });
     const cookie = await s.cookieFor("owner@toko.id", "rahasia123");
-    const t = decodeURIComponent(new URL((await createPasswordLink(s.auth, id)).url).searchParams.get("token") ?? "");
+    const t = tokenOf((await createPasswordLink(s.auth, id)).url);
     expect(await s.flows.setPasswordByToken(t, "passwordbaru1", H())).toEqual({ ok: true });
     await s.flows.idle();
     expect(await s.auth.api.getSession({ headers: cookie })).toBeNull();
@@ -354,7 +359,7 @@ describe("link password", () => {
     const s = setup();
     const { userId, inviteUrl } = await createAccount(s.auth, { name: "Sari", username: "sari", role: "kasir" });
     expect(userId).toBeTruthy();
-    expect(inviteUrl).toContain("/buat-password?token=");
+    expect(inviteUrl).toContain("/buat-password#token=");
     const user = (await s.auth.$context).internalAdapter.findUserById(userId);
     expect((await user)?.email).toBe("sari@internal.invalid");
     expect(s.mails).toHaveLength(0);
@@ -392,14 +397,29 @@ describe("register", () => {
     expect(await s.flows.login("owner@toko.id", "lainlain123", H())).toEqual(WRONG);
   });
 
-  it("SMTP gagal: kedua jalur memberi hasil gagal yang sama", async () => {
+  it("SMTP gagal: kedua jalur memberi hasil yang sama dan kegagalan dicatat", async () => {
     const s = setup({ allowRegister: true });
     await s.seed({ email: "owner@toko.id", password: "rahasia123" });
     s.state.sent = false;
     const fresh = await s.flows.register({ name: "Baru", email: "baru@toko.id", password: "rahasia123" }, H());
     const dup = await s.flows.register({ name: "Palsu", email: "owner@toko.id", password: "rahasia123" }, H());
-    expect(fresh).toMatchObject({ ok: false, code: "ERROR" });
+    await s.flows.idle();
+    expect(fresh).toEqual({ ok: true });
     expect(dup).toEqual(fresh);
+    expect(s.events.filter((e) => e.type === "email_failed")).toHaveLength(2);
+  });
+
+  it("kedua jalur membayar biaya hash password yang sama; register(null) tidak melempar", async () => {
+    const s = setup({ allowRegister: true });
+    await s.seed({ email: "owner@toko.id", password: "rahasia123" });
+    const c = await s.auth.$context;
+    const spy = vi.spyOn(c.password, "hash");
+    await s.flows.register({ name: "Baru", email: "baru@toko.id", password: "rahasia123" }, H());
+    expect(spy).toHaveBeenCalledTimes(1);
+    spy.mockClear();
+    await s.flows.register({ name: "Palsu", email: "owner@toko.id", password: "rahasia123" }, H());
+    expect(spy).toHaveBeenCalledTimes(1);
+    expect(await s.flows.register(null as never, H())).toMatchObject({ ok: false });
   });
 
   it("verifikasi email tidak membuat sesi; login sebelum verifikasi UNVERIFIED; peran terendah", async () => {
@@ -424,11 +444,28 @@ describe("register", () => {
     advance(61_000);
     expect(await s.flows.resendVerification("baru@toko.id", H())).toEqual({ ok: true });
     expect(await s.flows.resendVerification("hantu@toko.id", H())).toEqual({ ok: true });
+    await s.flows.idle();
     expect(s.mailsTo("baru@toko.id", "Kode verifikasi")).toHaveLength(2);
     expect(s.mails.filter((m) => m.to === "hantu@toko.id")).toHaveLength(0);
     // kode lama batal
     const newest = s.lastOtp("baru@toko.id", "Kode verifikasi");
     expect(await s.flows.verifyEmail("baru@toko.id", newest, H())).toEqual({ ok: true });
+  });
+
+  it("kirim ulang verifikasi: tak ada, sudah terverifikasi, belum terverifikasi, dan SMTP gagal memberi hasil sama", async () => {
+    const s = setup({ allowRegister: true });
+    await s.seed({ email: "owner@toko.id", password: "rahasia123" });
+    await s.flows.register({ name: "Baru", email: "baru@toko.id", password: "rahasia123" }, H());
+    advance(61_000);
+    s.state.sent = false;
+    const results = [
+      await s.flows.resendVerification("hantu@toko.id", H()),
+      await s.flows.resendVerification("owner@toko.id", H()),
+      await s.flows.resendVerification("baru@toko.id", H()),
+    ];
+    await s.flows.idle();
+    for (const r of results) expect(r).toEqual({ ok: true });
+    expect(s.events.some((e) => e.type === "email_failed")).toBe(true);
   });
 
   it("isian tidak valid ditolak tanpa mengirim", async () => {
@@ -496,7 +533,7 @@ describe("keamanan", () => {
       const link = await createPasswordLink(s.auth, id);
       await s.flows.login("owner@toko.id", "salah-unik-777", H());
       const blob = JSON.stringify(s.events) + logs.join("\n");
-      for (const secret of [otp, "rahasia-unik-123", "passwordbaru-unik-9", "salah-unik-777", new URL(link.url).searchParams.get("token") ?? "?"]) {
+      for (const secret of [otp, "rahasia-unik-123", "passwordbaru-unik-9", "salah-unik-777", tokenOf(link.url) || "?"]) {
         expect(blob).not.toContain(secret);
       }
     } finally {
@@ -511,7 +548,7 @@ describe("keamanan", () => {
     await s.flows.idle();
     const otp = s.lastOtp("owner@toko.id", "Kode reset password");
     const link = await createPasswordLink(s.auth, id);
-    const token = decodeURIComponent(new URL(link.url).searchParams.get("token") ?? "");
+    const token = tokenOf(link.url);
     const dump = JSON.stringify(s.db);
     expect(dump).not.toContain(`"${otp}`);
     expect(dump).not.toContain(`:${otp}`);
@@ -525,5 +562,103 @@ describe("keamanan", () => {
     expect(ctx.options.session?.expiresIn).toBe(604800);
     expect(ctx.options.session?.updateAge).toBe(86400);
     expect(ctx.options.emailAndPassword?.minPasswordLength).toBe(8);
+  });
+});
+
+describe("endpoint HTTP", () => {
+  // Daftar eksplisit. Endpoint baru dari Better Auth atau plugin gagal di sini sampai ditinjau.
+  const OPEN = ["/error", "/get-session", "/list-sessions", "/ok", "/revoke-other-sessions", "/revoke-session", "/revoke-sessions", "/sign-out"];
+  const OPEN_GOOGLE = [...OPEN, "/callback/:id", "/sign-in/social"].sort();
+
+  async function exposed(google: boolean) {
+    const s = setup({ google: google ? { clientId: "id", clientSecret: "rahasia" } : undefined });
+    const paths = [...new Set(Object.values(s.auth.api as Record<string, { path?: string }>).map((e) => e.path).filter((p): p is string => !!p))];
+    const open: string[] = [];
+    for (const path of paths) {
+      for (const method of ["GET", "POST"]) {
+        const res = await s.auth.handler(
+          new Request(`http://localhost:3000/api/auth${path.replace(/:\w+/g, "x")}`, {
+            method,
+            headers: { "content-type": "application/json", origin: "http://localhost:3000" },
+            body: method === "POST" ? "{}" : undefined,
+          }),
+        );
+        if (res.status !== 404) {
+          open.push(path);
+          break;
+        }
+      }
+    }
+    return open.sort();
+  }
+
+  it("hanya endpoint dalam daftar yang terbuka (tanpa Google)", async () => {
+    expect(await exposed(false)).toEqual([...OPEN].sort());
+  });
+  it("hanya endpoint dalam daftar yang terbuka (dengan Google)", async () => {
+    expect(await exposed(true)).toEqual(OPEN_GOOGLE);
+  });
+  it("is-username-available, verify-password, dan update-user mati", async () => {
+    const s = setup();
+    for (const p of ["is-username-available", "verify-password", "update-user", "update-session", "link-social", "list-accounts"]) {
+      const res = await s.auth.handler(
+        new Request(`http://localhost:3000/api/auth/${p}`, {
+          method: "POST",
+          headers: { "content-type": "application/json", origin: "http://localhost:3000" },
+          body: JSON.stringify({ username: "owner", password: "x" }),
+        }),
+      );
+      expect(res.status, p).toBe(404);
+    }
+  });
+});
+
+describe("pembatas: skala", () => {
+  it("20 ribu kunci tidak memperlambat take", () => {
+    let t = 0;
+    const l = createLimiter({ max: 5, windowMs: 900_000, now: () => t });
+    const start = performance.now();
+    for (let i = 0; i < 20_000; i++) {
+      t += 1;
+      l.take(`k${i}`);
+    }
+    expect(performance.now() - start).toBeLessThan(400);
+  });
+  it("jumlah kunci dibatasi: kunci baru ditahan, kunci lama tetap jalan, lepas sesudah jendela", () => {
+    let t = 0;
+    const l = createLimiter({ max: 5, windowMs: 1000, now: () => t, maxKeys: 100 });
+    for (let i = 0; i < 100; i++) expect(l.take(`k${i}`).ok).toBe(true);
+    expect(l.take("baru")).toMatchObject({ ok: false });
+    expect(l.take("k0").ok).toBe(true);
+    t = 5000;
+    expect(l.take("baru").ok).toBe(true);
+  });
+});
+
+describe("akun tanpa email dan alamat", () => {
+  it("akun username-saja diperlakukan sebagai bayangan: tak ada kode asli, bentuk email internal ditolak", async () => {
+    const s = setup();
+    await s.seed({ username: "kasir", password: "rahasia123" });
+    expect(parseIdentifier("kasir@internal.invalid")).toBeNull();
+    expect(await s.flows.requestReset("kasir", H())).toEqual({ ok: true });
+    expect(JSON.stringify(s.db.verification)).not.toContain("kasir@internal.invalid");
+    expect(await s.flows.login("kasir@internal.invalid", "rahasia123", H())).toEqual(WRONG);
+    expect(await s.flows.login("kasir", "rahasia123", H())).toEqual({ ok: true });
+  });
+  it("TLD .invalid ditolak untuk email asli", async () => {
+    const s = setup();
+    expect(parseIdentifier("a@toko.invalid")).toBeNull();
+    await expect(createAccount(s.auth, { name: "X", email: "a@toko.invalid", role: "staff" })).rejects.toThrow();
+  });
+  it("OTP tersimpan sebagai HMAC berkunci, bukan SHA-256 polos", async () => {
+    const { createHash } = await import("node:crypto");
+    const s = setup();
+    await s.seed({ email: "owner@toko.id", password: "rahasia123" });
+    await s.flows.requestReset("owner@toko.id", H());
+    await s.flows.idle();
+    const otp = s.lastOtp("owner@toko.id", "Kode reset password");
+    const plain = createHash("sha256").update(otp).digest("base64url");
+    expect(JSON.stringify(s.db.verification)).not.toContain(plain);
+    expect(await s.flows.checkResetOtp("owner@toko.id", otp, H())).toEqual({ ok: true });
   });
 });

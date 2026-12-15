@@ -27,12 +27,19 @@ export function SetPasswordScreen({
   const action = useAction();
   // Disimpan di layar, lalu dibuang dari alamat supaya tidak tertinggal di riwayat browser.
   const [held, setHeld] = useState(token);
-  if (!held && token) setHeld(token);
+  // Token bisa baru terbaca sesudah hidrasi (fragmen tidak ada di server).
+  const [seen, setSeen] = useState(token);
+  if (token !== seen) {
+    setSeen(token);
+    setHeld(token);
+  }
 
   useEffect(() => {
     if (!held) return;
+    // Token ada di fragmen (#token=...); dibuang dari alamat setelah dipegang layar ini.
     const url = new URL(window.location.href);
-    if (!url.searchParams.has("token")) return;
+    if (!url.hash && !url.searchParams.has("token")) return;
+    url.hash = "";
     url.searchParams.delete("token");
     window.history.replaceState(null, "", url);
   }, [held]);

@@ -216,7 +216,7 @@ test("login akun belum diverifikasi diarahkan ke isian OTP", async ({ page }) =>
 });
 
 test("buat password dari link: token diteruskan, link rusak ditolak", async ({ page }) => {
-  await open(page, "/buat-password/?token=abc123");
+  await open(page, "/buat-password/#token=abc123");
   await password(page, "Password baru").fill("pendek");
   await password(page, "Ulangi password baru").fill("pendek");
   await button(page, "Simpan password").click();
@@ -227,7 +227,7 @@ test("buat password dari link: token diteruskan, link rusak ditolak", async ({ p
   await expect.poll(() => new URL(page.url()).pathname).toBe("/login/");
   expect(await calls(page)).toEqual([["setPasswordByToken", "abc123", "rahasia123"]]);
 
-  await open(page, "/buat-password/?token=");
+  await open(page, "/buat-password/#token=");
   await expect(alert(page)).toContainText("Link tidak valid.");
   await expect(page.locator("main input")).toHaveCount(0);
 });
@@ -289,7 +289,7 @@ test("setelah login berhasil, ketukan kedua tidak memanggil lagi", async ({ page
 
 test("setelah password tersimpan dari link, tidak bisa dikirim lagi", async ({ page }) => {
   await stallLogin(page);
-  await open(page, "/buat-password/?token=abc123");
+  await open(page, "/buat-password/#token=abc123");
   await password(page, "Password baru").fill("rahasia123");
   await password(page, "Ulangi password baru").fill("rahasia123");
   await page.locator("main form button[type=submit]").click();
@@ -370,9 +370,9 @@ test("tombol Google hanya memanggil sekali selama masih berjalan", async ({ page
   await expect(button(page, "Masuk dengan Google")).toBeEnabled();
 });
 
-test("token dibuang dari alamat setelah dibaca, tetap dipakai saat menyimpan", async ({ page }) => {
-  await open(page, "/buat-password/?token=abc123");
-  await expect.poll(() => new URL(page.url()).search).toBe("");
+test("token di fragmen dibuang dari alamat setelah dibaca, tetap dipakai saat menyimpan", async ({ page }) => {
+  await open(page, "/buat-password/#token=abc123");
+  await expect.poll(() => new URL(page.url()).hash).toBe("");
   await password(page, "Password baru").fill("rahasia123");
   await password(page, "Ulangi password baru").fill("rahasia123");
   await button(page, "Simpan password").click();

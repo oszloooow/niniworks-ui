@@ -1,7 +1,7 @@
 import { createHash } from "node:crypto";
 import type { AuthResult } from "../client";
 import { passwordError } from "../rules";
-import { MAIL_FAILED, type NiniAuth } from "./auth";
+import type { NiniAuth } from "./auth";
 import {
   emailSchema,
   internalEmail,
@@ -89,6 +89,11 @@ export function createFlows(auth: NiniAuth) {
     const c = rt.limits.cooldown.take(key);
     return c.ok ? rt.limits.quota.take(key) : c;
   }
+  /** Galat tak terduga: dicatat tanpa rincian (pesan galat bisa memuat alamat atau rahasia). */
+  const trouble = (): Fail => {
+    rt.emit({ type: "error" });
+    return fail("ERROR", MSG.trouble);
+  };
   const locked = (retryAfterSec: number) => fail("LOCKED", MSG.locked, retryAfterSec);
 
   /**
@@ -98,7 +103,9 @@ export function createFlows(auth: NiniAuth) {
   async function resetKey(raw: unknown): Promise<{ key: string; user: UserRow | null }> {
     const ident = parseIdentifier(raw);
     const user = await findUser(ident);
-    if (user) return { key: user.email.toLowerCase(), user };
+    // Akun username-saja (alamat internal) tak punya kotak surat: diperlakukan seperti akun tak ada,
+    // dan memakai link dari admin. Tidak ada kode asli yang dibuat untuknya.
+    if (user && !isInternalEmail(user.email)) return { key: user.email.toLowerCase(), user };
     const digest = createHash("sha256").update(normalizeIdentifier(raw)).digest("hex").slice(0, 32);
     return { key: `d-${digest}@reset.invalid`, user: null };
   }
@@ -139,7 +146,7 @@ export function createFlows(auth: NiniAuth) {
       rt.emit({ type: "login", userId: user.id });
       return OK;
     } catch {
-      return fail("ERROR", MSG.trouble);
+      return trouble();
     }
   }
 
@@ -150,44 +157,46 @@ export function createFlows(auth: NiniAuth) {
     if (!rt.allowRegister) return fail("ERROR", MSG.registerClosed);
     const email = normalizeIdentifier(data?.email);
     const name = typeof data?.name === "string" ? data.name.trim() : "";
+    const password = typeof data?.password === "string" ? data.password : "";
     if (!emailSchema.safeParse(email).success || isInternalEmail(email)) return fail("INVALID", "Email tidak valid.");
     if (!name || name.length > 100) return fail("INVALID", "Isi nama Anda.");
-    const pwError = passwordError(typeof data.password === "string" ? data.password : "");
-    if (pwError || data.password.length > 128) return fail("INVALID", pwError ?? "Password terlalu panjang.");
+    const pwError = passwordError(password);
+    if (pwError || password.length > 128) return fail("INVALID", pwError ?? "Password terlalu panjang.");
 
     const taken = takeResend(`verify:${email}`);
     if (!taken.ok) return locked(taken.retryAfterSec);
 
     try {
       const c = await ctx();
+      // Hash dibayar di kedua jalur, sebelum bercabang, supaya waktunya tidak membedakan email terdaftar.
+      const hash = await c.password.hash(password);
       const existing = await c.internalAdapter.findUserByEmail(email, { includeAccounts: false });
-      let sent: { sent: boolean; error?: string };
       if (existing) {
         // Layar menjawab sama; hanya pemilik email yang diberi tahu.
-        sent = await rt.send("already-registered", email, { name: existing.user.name, url: `${rt.baseURL}/login` });
+        rt.background(
+          rt.send("already-registered", email, { name: existing.user.name, url: `${rt.baseURL}/login` }).then((r) => {
+            if (!r.sent) rt.emit({ type: "email_failed", userId: existing.user.id });
+          }),
+        );
       } else {
-        const user = await c.internalAdapter.createUser({
-          name,
-          email,
-          emailVerified: false,
-          role: rt.defaultRole,
-          active: true,
-        } as never, { method: "email-password" });
-        await c.internalAdapter.createAccount({
-          userId: user.id,
-          providerId: "credential",
-          accountId: user.id,
-          password: await c.password.hash(data.password),
-        });
+        const user = await c.internalAdapter.createUser(
+          { name, email, emailVerified: false, role: rt.defaultRole, active: true } as never,
+          { method: "email-password" },
+        );
+        await c.internalAdapter.createAccount({ userId: user.id, providerId: "credential", accountId: user.id, password: hash });
         rt.emit({ type: "register", userId: user.id });
         const otp = await issueOtp(email, "email-verification");
-        sent = await rt.send("verify-otp", email, { name, otp });
+        // Di latar belakang, sama seperti jalur "sudah terdaftar": lamanya atau gagalnya SMTP tidak
+        // membedakan keduanya. Pengguna yang tak menerima kode memakai "kirim ulang".
+        rt.background(
+          rt.send("verify-otp", email, { name, otp }).then((r) => {
+            if (!r.sent) rt.emit({ type: "email_failed", userId: user.id });
+          }),
+        );
       }
-      // Kedua jalur menunggu pengiriman dan memberi hasil yang sama, juga saat SMTP gagal.
-      if (!sent.sent) return fail("ERROR", sent.error ?? MAIL_FAILED);
       return OK;
     } catch {
-      return fail("ERROR", MSG.trouble);
+      return trouble();
     }
   }
 
@@ -215,12 +224,18 @@ export function createFlows(auth: NiniAuth) {
     try {
       const c = await ctx();
       const found = await c.internalAdapter.findUserByEmail(e, { includeAccounts: false });
-      if (!found || found.user.emailVerified) return OK;
-      const otp = await issueOtp(e, "email-verification");
-      const sent = await rt.send("verify-otp", e, { name: found.user.name, otp });
-      return sent.sent ? OK : fail("ERROR", sent.error ?? MAIL_FAILED);
+      // Jawaban sama untuk akun tak ada, sudah terverifikasi, atau belum; pengiriman di latar belakang.
+      if (found && !found.user.emailVerified) {
+        const otp = await issueOtp(e, "email-verification");
+        rt.background(
+          rt.send("verify-otp", e, { name: found.user.name, otp }).then((r) => {
+            if (!r.sent) rt.emit({ type: "email_failed", userId: found.user.id });
+          }),
+        );
+      }
+      return OK;
     } catch {
-      return fail("ERROR", MSG.trouble);
+      return trouble();
     }
   }
 
@@ -246,7 +261,7 @@ export function createFlows(auth: NiniAuth) {
       }
       return OK;
     } catch {
-      return fail("ERROR", MSG.trouble);
+      return trouble();
     }
   }
 
@@ -304,7 +319,7 @@ export function createFlows(auth: NiniAuth) {
     } catch {
       // Link tidak boleh hangus karena gangguan sementara.
       await link?.restore().catch(() => undefined);
-      return fail("ERROR", MSG.trouble);
+      return trouble();
     }
   }
 
@@ -326,14 +341,14 @@ export function createFlows(auth: NiniAuth) {
       } catch (err) {
         const code = codeOf(err);
         if (code === "INVALID_PASSWORD") return fail("INVALID", MSG.currentWrong);
-        return fail("ERROR", MSG.trouble);
+        return trouble();
       }
       rt.limits.change.reset(key);
       rt.emit({ type: "password_changed", userId: session.user.id });
       rt.background(rt.send("password-changed", session.user.email, { name: session.user.name }));
       return OK;
     } catch {
-      return fail("ERROR", MSG.trouble);
+      return trouble();
     }
   }
 

@@ -1,3 +1,4 @@
+import { createHmac } from "node:crypto";
 import { betterAuth, type BetterAuthOptions, type BetterAuthPlugin } from "better-auth";
 import { emailOTP, username } from "better-auth/plugins";
 import { renderEmail, type EmailData, type EmailKind } from "../../email/templates";
@@ -59,6 +60,16 @@ export const MAIL_FAILED = "Email gagal dikirim.";
 
 /** Endpoint HTTP bawaan yang melewati pembatas Niniworks. Semuanya hanya lewat flows (auth.api). */
 export const DISABLED_PATHS = [
+  "/is-username-available",
+  "/verify-password",
+  "/update-user",
+  "/update-session",
+  "/link-social",
+  "/list-accounts",
+  "/unlink-account",
+  "/account-info",
+  "/get-access-token",
+  "/refresh-token",
   "/sign-in/email",
   "/sign-in/username",
   "/sign-in/email-otp",
@@ -82,6 +93,28 @@ export const DISABLED_PATHS = [
   "/email-otp/request-email-change",
   "/email-otp/change-email",
 ];
+
+/**
+ * Daftar putih endpoint HTTP. Selain ini ditolak 404, jadi endpoint baru dari Better Auth atau
+ * plugin tidak ikut terbuka sebelum ditinjau. Alur auth lain hanya lewat flows (auth.api).
+ */
+const HTTP_ALLOWED = ["/get-session", "/sign-out", "/list-sessions", "/revoke-session", "/revoke-sessions", "/revoke-other-sessions", "/ok", "/error"];
+const HTTP_ALLOWED_GOOGLE = ["/sign-in/social"];
+
+function allowlistPlugin(google: boolean): BetterAuthPlugin {
+  const exact = new Set([...HTTP_ALLOWED, ...(google ? HTTP_ALLOWED_GOOGLE : [])]);
+  return {
+    id: "nini-allowlist",
+    async onRequest(request, ctx) {
+      const base = new URL(ctx.baseURL).pathname.replace(/\/+$/, "");
+      let path = new URL(request.url).pathname;
+      if (base && path.startsWith(base)) path = path.slice(base.length);
+      path = path.replace(/\/+$/, "") || "/";
+      if (exact.has(path) || (google && /^\/callback\/[^/]+$/.test(path))) return;
+      return { response: new Response("Not Found", { status: 404 }) };
+    },
+  };
+}
 
 export function createNiniAuth(opts: NiniAuthOptions) {
   const now = opts.now ?? Date.now;
@@ -153,12 +186,7 @@ export function createNiniAuth(opts: NiniAuthOptions) {
         active: { type: "boolean", required: false, defaultValue: true, input: false },
       },
     },
-    ...(opts.google
-      ? {
-          socialProviders: { google: { ...opts.google, disableSignUp: true } },
-          account: { accountLinking: { enabled: true, trustedProviders: ["google"] } },
-        }
-      : {}),
+    ...(opts.google ? { socialProviders: { google: { ...opts.google, disableSignUp: true } } } : {}),
     databaseHooks: {
       session: {
         create: {
@@ -173,6 +201,7 @@ export function createNiniAuth(opts: NiniAuthOptions) {
       },
     },
     plugins: [
+      allowlistPlugin(!!opts.google),
       username({
         minUsernameLength: 3,
         maxUsernameLength: 30,
@@ -182,7 +211,8 @@ export function createNiniAuth(opts: NiniAuthOptions) {
         otpLength: 6,
         expiresIn: 900,
         allowedAttempts: 5,
-        storeOTP: "hashed",
+        // HMAC berkunci rahasia aplikasi: basis data yang bocor sendirian tidak cukup untuk menebak kode.
+        storeOTP: { hash: async (otp: string) => createHmac("sha256", opts.secret).update(`otp:${otp}`).digest("base64url") },
         // Kode dibuat lewat createVerificationOTP dan dikirim oleh flows; jalur kirim bawaan mati.
         sendVerificationOTP: async () => {},
       }),

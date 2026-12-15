@@ -4,7 +4,8 @@ import type { NiniAuth } from "./auth";
 /**
  * Link buat/reset password: berlaku 24 jam, sekali pakai. Disimpan sebagai hash (token mentah
  * hanya ada di link). Satu pengguna punya satu link aktif; link baru membatalkan yang lama.
- * Bentuk token: `<userId>.<rahasia>`.
+ * Bentuk token: `<userId>.<rahasia>`. Token ada di fragmen URL (#token=), bukan query, supaya tidak
+ * tercatat di log akses server atau terkirim lewat Referer; halaman membacanya dari location.hash.
  */
 const PREFIX = "password-link:";
 const TTL_MS = 24 * 60 * 60 * 1000;
@@ -24,7 +25,7 @@ export async function createPasswordLink(auth: NiniAuth, userId: string): Promis
   const expiresAt = new Date(Date.now() + TTL_MS);
   await ia.deleteVerificationByIdentifier(PREFIX + userId);
   await ia.createVerificationValue({ identifier: PREFIX + userId, value: sha(secret), expiresAt });
-  const url = `${auth.nini.baseURL}/buat-password?token=${encodeURIComponent(`${userId}.${secret}`)}`;
+  const url = `${auth.nini.baseURL}/buat-password#token=${encodeURIComponent(`${userId}.${secret}`)}`;
   return { url, expiresAt };
 }
 
