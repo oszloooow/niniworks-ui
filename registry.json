@@ -63,6 +63,7 @@
         "https://template.niniworks.com/r/niniworks-base.json"
       ],
       "files": [
+        { "path": "src/ui/niniworks/input-rules.ts", "type": "registry:file", "target": "src/ui/niniworks/input-rules.ts" },
         { "path": "src/ui/niniworks/form.tsx", "type": "registry:file", "target": "src/ui/niniworks/form.tsx" },
         { "path": "src/ui/niniworks/form-kit.tsx", "type": "registry:file", "target": "src/ui/niniworks/form-kit.tsx" }
       ]
@@ -100,6 +101,7 @@
         { "path": "src/ui/niniworks/states.tsx", "type": "registry:file", "target": "src/ui/niniworks/states.tsx" },
         { "path": "src/ui/niniworks/accordion.tsx", "type": "registry:file", "target": "src/ui/niniworks/accordion.tsx" },
         { "path": "src/ui/niniworks/tabs.tsx", "type": "registry:file", "target": "src/ui/niniworks/tabs.tsx" },
+        { "path": "src/ui/niniworks/input-rules.ts", "type": "registry:file", "target": "src/ui/niniworks/input-rules.ts" },
         { "path": "src/ui/niniworks/form.tsx", "type": "registry:file", "target": "src/ui/niniworks/form.tsx" },
         { "path": "src/ui/niniworks/form-kit.tsx", "type": "registry:file", "target": "src/ui/niniworks/form-kit.tsx" },
         { "path": "src/ui/niniworks/overlay.tsx", "type": "registry:file", "target": "src/ui/niniworks/overlay.tsx" },

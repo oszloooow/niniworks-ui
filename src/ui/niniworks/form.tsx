@@ -8,9 +8,11 @@ import {
   type SelectHTMLAttributes,
   type TextareaHTMLAttributes,
 } from "react";
+import { flushSync } from "react-dom";
 import { ChevronDown, Search, X } from "lucide-react";
 import { cn } from "./cn";
-import { formatAngka, parseAngka } from "./format";
+import { formatAngka } from "./format";
+import { parseDecimal, parseMoney } from "./input-rules";
 
 const control =
   "block w-full min-h-11 rounded-control border-[1.5px] border-line-strong bg-surface px-4 py-2.5 text-base text-ink placeholder:text-ink-subtle transition-shadow md:text-sm focus:border-accent focus:outline-none focus:ring-4 focus:ring-accent/20 disabled:bg-canvas disabled:text-ink-subtle aria-[invalid=true]:border-danger aria-[invalid=true]:ring-danger/15";
@@ -190,7 +192,7 @@ export function Select({
   );
 }
 
-export interface MoneyInputProps extends FieldMeta {
+interface NumberFieldProps extends FieldMeta {
   value: number | null;
   onValueChange: (value: number | null) => void;
   id?: string;
@@ -200,21 +202,45 @@ export interface MoneyInputProps extends FieldMeta {
   wrapperClassName?: string;
 }
 
-/** Input nominal Rupiah: tampil 1.500.000, nilai tersimpan angka. */
-export function MoneyInput({
+/**
+ * Angka polos saat fokus, format id-ID saat blur. Selama fokus, ketikan disimpan
+ * apa adanya supaya koma tidak hilang sebelum angka di belakangnya diketik.
+ */
+function NumberField({
   value,
   onValueChange,
   label,
   hint,
   error,
   id,
-  placeholder = "0",
   required,
-  disabled,
   wrapperClassName,
-}: MoneyInputProps) {
+  parse,
+  plain,
+  format,
+  allowNegative,
+  prefix,
+  className,
+  ...props
+}: NumberFieldProps & {
+  parse: (raw: string) => number | null;
+  plain: (value: number) => string;
+  format: (value: number) => string;
+  allowNegative?: boolean;
+  prefix?: ReactNode;
+  className?: string;
+  inputMode: "numeric" | "decimal";
+}) {
   const auto = useId();
   const fid = id ?? auto;
+  const [focused, setFocused] = useState(false);
+  const [draft, setDraft] = useState<string | null>(null);
+
+  let shown = "";
+  // Ketikan dipakai hanya selama masih cocok dengan nilai dari induk.
+  if (focused && draft !== null && parse(draft) === value) shown = draft;
+  else if (value !== null) shown = focused ? plain(value) : format(value);
+
   return (
     <FieldShell
       id={fid}
@@ -225,27 +251,84 @@ export function MoneyInput({
       className={wrapperClassName}
     >
       <div className="relative">
+        {prefix}
+        <input
+          id={fid}
+          autoComplete="off"
+          required={required}
+          value={shown}
+          onFocus={(e) => {
+            const el = e.currentTarget;
+            // Tab menyeleksi seluruh isian; seleksi itu hilang saat nilainya ditulis ulang.
+            const all = el.value !== "" && el.selectionStart === 0 && el.selectionEnd === el.value.length;
+            flushSync(() => setFocused(true));
+            if (all) el.select();
+          }}
+          onBlur={() => {
+            setFocused(false);
+            setDraft(null);
+          }}
+          onChange={(e) => {
+            const next = e.target.value.replace(allowNegative ? /[^\d.,-]/g : /[^\d.,]/g, "");
+            setDraft(next);
+            onValueChange(parse(next));
+          }}
+          aria-invalid={error ? true : undefined}
+          aria-describedby={describedBy(fid, { hint, error })}
+          className={cn(control, "tabular-nums", className)}
+          {...props}
+        />
+      </div>
+    </FieldShell>
+  );
+}
+
+export interface MoneyInputProps extends NumberFieldProps {
+  allowNegative?: boolean;
+}
+
+/** Input nominal Rupiah: tampil 1.500.000, nilai tersimpan angka bulat. */
+export function MoneyInput({ allowNegative, placeholder = "0", ...props }: MoneyInputProps) {
+  return (
+    <NumberField
+      {...props}
+      placeholder={placeholder}
+      inputMode="numeric"
+      allowNegative={allowNegative}
+      parse={(raw) => parseMoney(raw, { allowNegative })}
+      plain={(v) => String(Math.round(v))}
+      format={(v) => formatAngka(Math.round(v))}
+      className="pl-11"
+      prefix={
         <span
           aria-hidden
           className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-sm font-semibold text-ink-subtle"
         >
           Rp
         </span>
-        <input
-          id={fid}
-          inputMode="numeric"
-          autoComplete="off"
-          disabled={disabled}
-          required={required}
-          placeholder={placeholder}
-          value={formatAngka(value)}
-          onChange={(e) => onValueChange(parseAngka(e.target.value))}
-          aria-invalid={error ? true : undefined}
-          aria-describedby={describedBy(fid, { hint, error })}
-          className={cn(control, "pl-11 tabular-nums")}
-        />
-      </div>
-    </FieldShell>
+      }
+    />
+  );
+}
+
+const desimal = new Intl.NumberFormat("id-ID", { maximumFractionDigits: 20 });
+const desimalPolos = new Intl.NumberFormat("id-ID", {
+  maximumFractionDigits: 20,
+  useGrouping: false,
+});
+
+export type DecimalInputProps = NumberFieldProps;
+
+/** Input jumlah berkoma (kg, meter, jam): tampil 1.234,5. */
+export function DecimalInput(props: DecimalInputProps) {
+  return (
+    <NumberField
+      {...props}
+      inputMode="decimal"
+      parse={parseDecimal}
+      plain={(v) => desimalPolos.format(v)}
+      format={(v) => desimal.format(v)}
+    />
   );
 }
 

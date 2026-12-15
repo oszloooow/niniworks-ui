@@ -8,6 +8,7 @@ export {
   formatTanggal,
   formatTanggalWaktu,
 } from "./format";
+export { parseMoney, parseDecimal } from "./input-rules";
 export {
   normalizeText,
   filterRows,
@@ -37,6 +38,7 @@ export {
   Textarea,
   Select,
   MoneyInput,
+  DecimalInput,
   SearchInput,
   Checkbox,
   Switch,
@@ -44,6 +46,7 @@ export {
   type TextareaProps,
   type SelectProps,
   type MoneyInputProps,
+  type DecimalInputProps,
 } from "./form";
 export { FormGrid, FormSection, FormActions } from "./form-kit";
 export { Modal, Drawer } from "./overlay";

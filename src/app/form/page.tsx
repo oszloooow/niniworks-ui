@@ -5,6 +5,7 @@ import { DemoShell } from "@/components/DemoShell";
 import {
   Button,
   Checkbox,
+  DecimalInput,
   FormActions,
   FormGrid,
   FormSection,
@@ -22,6 +23,7 @@ export default function FormPage() {
   const [judul, setJudul] = useState("");
   const [kategori, setKategori] = useState("operasional");
   const [nominal, setNominal] = useState<number | null>(1250000);
+  const [jumlah, setJumlah] = useState<number | null>(null);
   const [catatan, setCatatan] = useState("");
   const [urgent, setUrgent] = useState(false);
   const [konfirmasi, setKonfirmasi] = useState(true);
@@ -41,6 +43,7 @@ export default function FormPage() {
       tone: "success",
     });
     setJudul("");
+    setJumlah(null);
     setCatatan("");
   }
 
@@ -83,6 +86,12 @@ export default function FormPage() {
               error={errors.nominal}
               required
             />
+            <DecimalInput
+              label="Jumlah"
+              value={jumlah}
+              onValueChange={setJumlah}
+              hint="Boleh pakai koma, misalnya 2,5."
+            />
             <Select label="Akun Pembayaran" defaultValue="kas">
               <option value="kas">Kas Kecil Toko</option>
               <option value="bca">Rekening BCA Operasional</option>
@@ -124,6 +133,7 @@ export default function FormPage() {
             onClick={() => {
               setJudul("");
               setNominal(null);
+              setJumlah(null);
               setErrors({});
             }}
           >
