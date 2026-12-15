@@ -13,7 +13,7 @@ import { cn } from "./cn";
 import { formatAngka, parseAngka } from "./format";
 
 const control =
-  "block w-full min-h-11 rounded-control border border-line-strong bg-surface px-4 py-2.5 text-base text-ink placeholder:text-ink-subtle transition-shadow md:text-sm focus:border-accent focus:outline-none focus:ring-4 focus:ring-accent/20 disabled:bg-canvas disabled:text-ink-subtle aria-[invalid=true]:border-danger aria-[invalid=true]:ring-danger/15";
+  "block w-full min-h-11 rounded-control border-[1.5px] border-line-strong bg-surface px-4 py-2.5 text-base text-ink placeholder:text-ink-subtle transition-shadow md:text-sm focus:border-accent focus:outline-none focus:ring-4 focus:ring-accent/20 disabled:bg-canvas disabled:text-ink-subtle aria-[invalid=true]:border-danger aria-[invalid=true]:ring-danger/15";
 
 interface FieldMeta {
   label?: string;
@@ -342,15 +342,15 @@ export function Switch({
         onFocus={() => setFocus(true)}
         onBlur={() => setFocus(false)}
         className={cn(
-          "relative h-7 w-12 shrink-0 rounded-full transition-colors disabled:opacity-50",
-          checked ? "bg-accent-strong" : "bg-line-strong",
+          "relative h-7 w-12 shrink-0 rounded-full border-[1.5px] border-line-strong transition-colors disabled:opacity-50",
+          checked ? "bg-accent-strong" : "bg-soft",
           focus && "ring-4 ring-accent/20",
         )}
       >
         <span
           className={cn(
-            "absolute top-0.5 h-6 w-6 rounded-full bg-white shadow transition-[left] duration-200",
-            checked ? "left-[22px]" : "left-0.5",
+            "absolute top-1/2 h-5 w-5 -translate-y-1/2 rounded-full border-[1.5px] border-line-strong bg-surface transition-[left] duration-200",
+            checked ? "left-[calc(100%-22px)]" : "left-0.5",
           )}
         />
       </button>

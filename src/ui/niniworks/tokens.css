@@ -21,7 +21,7 @@
   /* Netral: kertas dan tinta. Terang saja; mode gelap cukup mengganti variabel ini. */
   --nw-canvas: #fbf8f3;
   --nw-surface: #ffffff;
-  --nw-soft: #f1ebe0;
+  --nw-soft: #f3eee4; /* teks redup di atasnya tetap >= 4,5:1 */
   --nw-line: rgb(31 26 20 / 0.14);
   --nw-line-strong: #1f1a14;
   --nw-ink: #1f1a14;
@@ -117,7 +117,7 @@
   }
   .nw-menu[aria-current="page"] {
     background-color: var(--color-ink);
-    color: #fff;
+    color: var(--color-surface);
   }
   /* Tetes, ciri gaya pro: di pojok kalau menu sempit, di kanan kalau labelnya tampil. */
   .nw-menu[aria-current="page"]::after {

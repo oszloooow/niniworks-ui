@@ -176,7 +176,7 @@ export function DataTable<T>({
                   }
                   setPage(1);
                 }}
-                className="min-h-11 w-full min-w-0 rounded-control border border-line-strong bg-surface px-3 text-sm font-medium text-ink"
+                className="min-h-11 w-full min-w-0 rounded-control border-[1.5px] border-line-strong bg-surface px-3 text-sm font-medium text-ink"
               >
                 <option value="">Urutkan: Bawaan</option>
                 {sortableCols.map((c) => (
@@ -197,7 +197,7 @@ export function DataTable<T>({
                 setDensity((d) => (d === "nyaman" ? "rapat" : "nyaman"))
               }
               title="Ubah kepadatan baris tabel"
-              className="hidden min-h-11 items-center gap-1.5 rounded-control border border-line-strong bg-surface px-3 text-xs font-semibold text-ink-muted hover:bg-canvas hover:text-ink @2xl:inline-flex"
+              className="hidden min-h-11 items-center gap-1.5 rounded-control border-[1.5px] border-line-strong bg-surface px-3 text-xs font-semibold text-ink-muted hover:bg-canvas hover:text-ink @2xl:inline-flex"
             >
               <Rows3 className="h-3.5 w-3.5" aria-hidden />
               <span>{density === "nyaman" ? "Nyaman" : "Rapat"}</span>
@@ -210,7 +210,7 @@ export function DataTable<T>({
 
       {/* Keadaan Kosong */}
       {processed.total === 0 ? (
-        <div className="rounded-card border-[1.5px] border-line-strong bg-surface">
+        <div className="rounded-card border-[1.5px] border-line-strong bg-canvas">
           <EmptyState
             icon={<SearchX />}
             title={query ? "Data tidak ditemukan" : emptyTitle}
@@ -228,7 +228,7 @@ export function DataTable<T>({
             {processed.rows.map((row) => (
               <article
                 key={rowKey(row)}
-                className="min-w-0 rounded-card border-[1.5px] border-line-strong bg-surface p-4"
+                className="min-w-0 rounded-card border-[1.5px] border-line-strong bg-canvas p-4"
               >
                 <div className="space-y-2">
                   {primaryCols.map((col, idx) => col.key === "aksi" ? (
@@ -290,7 +290,7 @@ export function DataTable<T>({
           </div>
 
           {/* Tampilan tabel (wadah >=672px); scroll hanya cadangan kalau data ekstrem */}
-          <div className="hidden overflow-x-auto rounded-card border-[1.5px] border-line-strong bg-surface @2xl:block">
+          <div className="hidden overflow-x-auto rounded-card border-[1.5px] border-line-strong bg-canvas @2xl:block">
             <table className="w-full table-auto border-collapse">
               <thead>
                 <tr className="border-b border-line bg-canvas/70">
@@ -341,7 +341,7 @@ export function DataTable<T>({
                 {processed.rows.map((row) => (
                   <tr
                     key={rowKey(row)}
-                    className="transition-colors hover:bg-canvas/50"
+                    className="transition-colors hover:bg-soft/60"
                   >
                     {columns.map((col) => {
                       const prio = col.priority ?? 1;
@@ -380,7 +380,7 @@ export function DataTable<T>({
                   setPageSize(Number(e.target.value));
                   setPage(1);
                 }}
-                className="min-h-11 rounded-control border border-line-strong bg-surface px-2 text-xs font-semibold text-ink"
+                className="min-h-11 rounded-control border-[1.5px] border-line-strong bg-surface px-2 text-xs font-semibold text-ink"
               >
                 {pageSizeOptions.map((n) => (
                   <option key={n} value={n}>
@@ -400,7 +400,7 @@ export function DataTable<T>({
                   disabled={processed.page <= 1}
                   onClick={() => setPage((p) => Math.max(1, p - 1))}
                   aria-label="Halaman sebelumnya"
-                  className="inline-flex h-11 w-11 items-center justify-center rounded-control border border-line-strong bg-surface text-ink hover:bg-canvas disabled:opacity-40"
+                  className="inline-flex h-11 w-11 items-center justify-center rounded-control border-[1.5px] border-line-strong bg-surface text-ink hover:bg-canvas disabled:opacity-40"
                 >
                   <ChevronLeft className="h-4 w-4" />
                 </button>
@@ -422,8 +422,8 @@ export function DataTable<T>({
                       className={cn(
                         "inline-flex h-11 min-w-11 items-center justify-center rounded-control px-2.5 text-xs font-semibold tabular-nums",
                         p === processed.page
-                          ? "bg-accent-strong text-on-accent"
-                          : "border border-line-strong bg-surface text-ink hover:bg-canvas",
+                          ? "border-[1.5px] border-line-strong bg-accent-strong text-on-accent"
+                          : "border-[1.5px] border-line-strong bg-surface text-ink hover:bg-canvas",
                       )}
                     >
                       {p}
@@ -438,7 +438,7 @@ export function DataTable<T>({
                     setPage((p) => Math.min(processed.pageCount, p + 1))
                   }
                   aria-label="Halaman berikutnya"
-                  className="inline-flex h-11 w-11 items-center justify-center rounded-control border border-line-strong bg-surface text-ink hover:bg-canvas disabled:opacity-40"
+                  className="inline-flex h-11 w-11 items-center justify-center rounded-control border-[1.5px] border-line-strong bg-surface text-ink hover:bg-canvas disabled:opacity-40"
                 >
                   <ChevronRight className="h-4 w-4" />
                 </button>

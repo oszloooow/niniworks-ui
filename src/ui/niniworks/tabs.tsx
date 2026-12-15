@@ -57,7 +57,7 @@ export function Tabs({
               onClick={() => setActive(t.id)}
               onKeyDown={(e) => onKeyDown(e, i)}
               className={cn(
-                "nw-tab inline-flex min-h-11 flex-1 items-center justify-center px-4 text-sm font-bold transition-colors sm:flex-none",
+                "nw-tab inline-flex min-h-11 flex-1 items-center justify-center whitespace-nowrap px-4 text-sm font-bold transition-colors sm:flex-none",
                 !selected && "text-ink-muted hover:text-ink",
               )}
             >
