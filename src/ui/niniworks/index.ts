@@ -8,7 +8,13 @@ export {
   formatTanggal,
   formatTanggalWaktu,
 } from "./format";
-export { parseMoney, parseDecimal } from "./input-rules";
+export {
+  parseMoney,
+  parseDecimal,
+  normalizeEmail,
+  normalizePhone,
+  sanitizeOtp,
+} from "./input-rules";
 export {
   normalizeText,
   filterRows,
@@ -48,6 +54,7 @@ export {
   type MoneyInputProps,
   type DecimalInputProps,
 } from "./form";
+export { PasswordInput, OtpInput, type PasswordInputProps } from "./secret-input";
 export { FormGrid, FormSection, FormActions } from "./form-kit";
 export { Modal, Drawer } from "./overlay";
 export { ToastProvider, useToast } from "./toast";

@@ -14,7 +14,7 @@ import { cn } from "./cn";
 import { formatAngka } from "./format";
 import { parseDecimal, parseMoney } from "./input-rules";
 
-const control =
+export const control =
   "block w-full min-h-11 rounded-control border-[1.5px] border-line-strong bg-surface px-4 py-2.5 text-base text-ink placeholder:text-ink-subtle transition-shadow md:text-sm focus:border-accent focus:outline-none focus:ring-4 focus:ring-accent/20 disabled:bg-canvas disabled:text-ink-subtle aria-[invalid=true]:border-danger aria-[invalid=true]:ring-danger/15";
 
 interface FieldMeta {
@@ -23,7 +23,7 @@ interface FieldMeta {
   error?: string;
 }
 
-function FieldShell({
+export function FieldShell({
   id,
   label,
   hint,
@@ -60,7 +60,7 @@ function FieldShell({
   );
 }
 
-function describedBy(id: string, meta: FieldMeta) {
+export function describedBy(id: string, meta: FieldMeta) {
   return meta.error || meta.hint ? `${id}-msg` : undefined;
 }
 

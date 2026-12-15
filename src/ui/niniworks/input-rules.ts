@@ -16,3 +16,20 @@ export function parseDecimal(raw: string): number | null {
   const frac = sisa.join("").replace(/\D/g, "");
   return int || frac ? Number(`${int || "0"}.${frac || "0"}`) : null;
 }
+
+export function normalizeEmail(s: string): string {
+  return s.trim().toLowerCase();
+}
+
+/** "0812-3456-789" / "+62 812 ..." -> "628123456789". null jika bukan nomor HP Indonesia. */
+export function normalizePhone(s: string): string | null {
+  if (/[^\d\s+().-]/.test(s)) return null;
+  // Buang awalan 62 dan/atau 0, termasuk salah tulis "+62 0812".
+  const lokal = s.replace(/\D/g, "").replace(/^(62)?0?/, "");
+  return /^8\d{7,11}$/.test(lokal) ? `62${lokal}` : null;
+}
+
+/** Ambil 6 angka pertama, supaya tempelan "12 34-56" tetap masuk. */
+export function sanitizeOtp(s: string): string {
+  return s.replace(/\D/g, "").slice(0, 6);
+}

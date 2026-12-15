@@ -1,5 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { parseDecimal, parseMoney } from "../src/ui/niniworks/input-rules";
+import {
+  normalizeEmail,
+  normalizePhone,
+  parseDecimal,
+  parseMoney,
+  sanitizeOtp,
+} from "../src/ui/niniworks/input-rules";
 
 describe("parseMoney", () => {
   it("membaca tulisan rupiah jadi bilangan bulat", () => {
@@ -28,5 +34,27 @@ describe("parseDecimal", () => {
     expect(parseDecimal("0")).toBe(0);
     expect(parseDecimal("")).toBeNull();
     expect(parseDecimal(",")).toBeNull();
+  });
+});
+
+describe("normalisasi", () => {
+  it("email: tanpa spasi tepi, huruf kecil", () => {
+    expect(normalizeEmail("  Owner@Toko.ID ")).toBe("owner@toko.id");
+  });
+
+  it("nomor HP jadi 62...", () => {
+    expect(normalizePhone("0812-3456-789")).toBe("628123456789");
+    expect(normalizePhone("+62 812 3456 789")).toBe("628123456789");
+    expect(normalizePhone("812 3456 789")).toBe("628123456789");
+    expect(normalizePhone("+62 0812 3456 789")).toBe("628123456789");
+    expect(normalizePhone("123")).toBeNull();
+    expect(normalizePhone("")).toBeNull();
+    expect(normalizePhone("0812abc3456789")).toBeNull();
+    expect(normalizePhone("021 555 1234")).toBeNull();
+  });
+
+  it("OTP: hanya 6 angka pertama", () => {
+    expect(sanitizeOtp("12 34-56")).toBe("123456");
+    expect(sanitizeOtp("1234567")).toBe("123456");
   });
 });
