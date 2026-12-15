@@ -9,6 +9,14 @@ export function passwordError(password: string, confirm?: string): string | null
 /** Hanya alamat di aplikasi sendiri. Selain itu kembali ke "/". */
 export function safeNext(next: string | null): string {
   // Browser membaca "\" sebagai "/" dan membuang tab/baris baru, jadi "/\t/x" = "//x".
-  if (!next || !next.startsWith("/") || /^\/[/\\]/.test(next) || /[\x00-\x1f]/.test(next)) return "/";
-  return next;
+  if (!next || !next.startsWith("/") || /[\\\x00-\x1f]/.test(next)) return "/";
+  const base = "http://x.invalid";
+  try {
+    // Periksa hasil setelah dinormalkan: "/..//x" menjadi "//x", yaitu host lain.
+    const url = new URL(next, base);
+    if (url.origin !== base || url.pathname.startsWith("//")) return "/";
+    return url.pathname + url.search + url.hash;
+  } catch {
+    return "/";
+  }
 }

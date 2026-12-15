@@ -70,7 +70,7 @@ export function ForgotPasswordScreen({ client, appName, onSuccess, demoOtp }: Au
     >
       {step === 1 && (
         <>
-          <ErrorNote>{request.error?.message}</ErrorNote>
+          <ErrorNote>{request.message}</ErrorNote>
           <AuthForm
             onSubmit={() => {
               setMissing(!id);
@@ -110,7 +110,7 @@ export function ForgotPasswordScreen({ client, appName, onSuccess, demoOtp }: Au
 
       {step === 3 && (
         <>
-          <ErrorNote>{reset.error?.message}</ErrorNote>
+          <ErrorNote>{reset.message}</ErrorNote>
           {codeDead && (
             <ResendButton wait={wait} onResend={send} onSent={() => goToStep2(RESEND_WAIT)} />
           )}

@@ -11,7 +11,7 @@ export function ChangePasswordForm({ client, onSuccess }: { client: AuthClient; 
   const [password, setPassword] = useState("");
   const [confirm, setConfirm] = useState("");
   const [errors, setErrors] = useState<{ current?: string; password?: string; confirm?: string }>({});
-  const action = useAction();
+  const action = useAction({ reusable: true });
 
   function submit() {
     const found = {
@@ -33,7 +33,7 @@ export function ChangePasswordForm({ client, onSuccess }: { client: AuthClient; 
 
   return (
     <AuthForm onSubmit={submit}>
-      <ErrorNote>{action.error?.message}</ErrorNote>
+      <ErrorNote>{action.message}</ErrorNote>
       <PasswordInput
         label="Password lama"
         name="current-password"

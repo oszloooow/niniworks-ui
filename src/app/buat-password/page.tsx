@@ -9,7 +9,8 @@ import { useToast } from "@/ui/niniworks/toast";
 function Screen() {
   const router = useRouter();
   const { toast } = useToast();
-  // Link sekali pakai: /buat-password?token=... Tanpa parameter, demo memakai token contoh.
+  // Link sekali pakai: /buat-password?token=...
+  // "demo" HANYA untuk situs contoh. Di aplikasi asli tulis `?? ""` supaya link tanpa token ditolak.
   const token = useSearchParams().get("token") ?? "demo";
   return (
     <SetPasswordScreen

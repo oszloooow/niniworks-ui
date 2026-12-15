@@ -72,7 +72,8 @@ test("Enter mengirim form", async ({ page }) => {
 });
 
 test("setelah masuk kembali ke halaman tujuan, alamat luar diabaikan", async ({ page }) => {
-  for (const [next, path] of [["/data/", "/data/"], ["//jahat.id", "/"]]) {
+  const jahat = ["//jahat.id", "/..//jahat.id", "/.//jahat.id/x", "/%2e%2e//jahat.id", "/a/..//jahat.id", "/..\\/jahat.id"];
+  for (const [next, path] of [["/data/", "/data/"], ...jahat.map((bad) => [bad, "/"])]) {
     await open(page, `/login/?next=${encodeURIComponent(next)}`);
     await fillLogin(page);
     await password(page).press("Enter");
@@ -264,4 +265,134 @@ test("akun ditahan menampilkan sisa waktu yang berjalan", async ({ page }) => {
   await expect(alert(page)).toContainText(/Coba lagi dalam 0 menit (30|29|28) detik\./);
   await page.clock.fastForward(31_000);
   await expect(alert(page)).toHaveText("Terlalu banyak percobaan.");
+});
+
+/** Tahan perpindahan ke /login supaya layar tetap terpasang setelah berhasil (onSuccess lambat). */
+const stallLogin = (page: Page) => page.route((url) => url.pathname.startsWith("/login"), () => {});
+
+/** Klik paksa dan kirim ulang form, lalu beri waktu panggilan palsu (300ms) untuk tercatat. */
+async function pressAgain(page: Page) {
+  await page.locator("main form button[type=submit]").click({ force: true });
+  await page.locator("main form").evaluate((form: HTMLFormElement) => form.requestSubmit());
+  await page.waitForTimeout(600);
+}
+
+test("setelah login berhasil, ketukan kedua tidak memanggil lagi", async ({ page }) => {
+  // next=/login/ membuat onSuccess tidak meninggalkan layar ini.
+  await open(page, "/login/?next=%2Flogin%2F");
+  await fillLogin(page);
+  await button(page, "Masuk").click();
+  await expect(page.getByText("Login demo berhasil")).toBeVisible();
+  await pressAgain(page);
+  expect(await names(page)).toEqual(["login"]);
+});
+
+test("setelah password tersimpan dari link, tidak bisa dikirim lagi", async ({ page }) => {
+  await stallLogin(page);
+  await open(page, "/buat-password/?token=abc123");
+  await password(page, "Password baru").fill("rahasia123");
+  await password(page, "Ulangi password baru").fill("rahasia123");
+  await page.locator("main form button[type=submit]").click();
+  await expect(page.getByText("Password tersimpan")).toBeVisible();
+  await pressAgain(page);
+  expect(await names(page)).toEqual(["setPasswordByToken"]);
+});
+
+test("setelah reset password berhasil, tidak bisa dikirim lagi", async ({ page }) => {
+  await stallLogin(page);
+  await toStep3(page, "123456");
+  await password(page, "Password baru").fill("sandibaru1");
+  await password(page, "Ulangi password baru").fill("sandibaru1");
+  await page.locator("main form button[type=submit]").click();
+  await expect(page.getByText("Password diganti")).toBeVisible();
+  await pressAgain(page);
+  expect((await names(page)).filter((n) => n === "resetPassword")).toHaveLength(1);
+});
+
+async function register(page: Page, email: string) {
+  await page.getByLabel("Nama").fill("Owner Baru");
+  await page.getByLabel("Email").fill(email);
+  await password(page).fill("rahasia123");
+  await password(page, "Ulangi password").fill("rahasia123");
+  await page.getByRole("checkbox").check();
+  await button(page, "Daftar").click();
+}
+
+test("setelah verifikasi daftar berhasil, kode tidak bisa dikirim lagi", async ({ page }) => {
+  await stallLogin(page);
+  await open(page, "/register/");
+  await register(page, "owner@toko.id");
+  await page.getByLabel("Kode OTP").fill("123456");
+  await button(page, "Verifikasi").click();
+  await expect(page.getByText("Akun aktif")).toBeVisible();
+  await pressAgain(page);
+  expect(await names(page)).toEqual(["register", "verifyEmail"]);
+});
+
+test("kembali dari isian OTP daftar: isian tetap ada dan bisa dikirim lagi", async ({ page }) => {
+  await open(page, "/register/");
+  await register(page, "owner@toko.id");
+  await expect(page.getByLabel("Kode OTP")).toBeVisible();
+  await button(page, "Kembali").click();
+  await expect(page.getByLabel("Email")).toHaveValue("owner@toko.id");
+  await button(page, "Daftar").click();
+  await expect(page.getByLabel("Kode OTP")).toBeVisible();
+  expect(await names(page)).toEqual(["register", "register"]);
+});
+
+test("kirim kode verifikasi gagal: tidak mengaku terkirim, bisa kembali", async ({ page }) => {
+  await open(page, "/login/");
+  await page.getByLabel("Email atau username").fill("baru-gagal@contoh.id");
+  await password(page).fill("rahasia123");
+  await password(page).press("Enter");
+  await expect(alert(page)).toHaveText("Email gagal dikirim.");
+  await expect(page.getByText(/yang dikirim ke email/)).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Kirim ulang kode" })).toBeEnabled();
+  await button(page, "Kembali").click();
+  await expect(page.getByLabel("Email atau username")).toHaveValue("baru-gagal@contoh.id");
+});
+
+test("LOCKED di layar selain login juga menampilkan sisa waktu", async ({ page }) => {
+  await open(page, "/lupa-password/");
+  await page.getByLabel("Email atau username").fill("kunci@contoh.id");
+  await button(page, "Kirim kode").click();
+  await expect(alert(page)).toContainText(/Terlalu banyak percobaan\. Coba lagi dalam 1 menit (30|29) detik\./);
+});
+
+test("tombol Google hanya memanggil sekali selama masih berjalan", async ({ page }) => {
+  await open(page, "/login/");
+  await button(page, "Masuk dengan Google").evaluate((b: HTMLButtonElement) => {
+    b.click();
+    b.click();
+  });
+  await page.waitForTimeout(600);
+  expect(await names(page)).toEqual(["google"]);
+  await expect(button(page, "Masuk dengan Google")).toBeEnabled();
+});
+
+test("token dibuang dari alamat setelah dibaca, tetap dipakai saat menyimpan", async ({ page }) => {
+  await open(page, "/buat-password/?token=abc123");
+  await expect.poll(() => new URL(page.url()).search).toBe("");
+  await password(page, "Password baru").fill("rahasia123");
+  await password(page, "Ulangi password baru").fill("rahasia123");
+  await button(page, "Simpan password").click();
+  await expect.poll(() => names(page)).toEqual(["setPasswordByToken"]);
+  expect((await calls(page))[0][1]).toBe("abc123");
+});
+
+test("pesan syarat tertaut ke kotak centang", async ({ page }) => {
+  await open(page, "/register/");
+  await button(page, "Daftar").click();
+  const box = page.getByRole("checkbox");
+  await expect(box).toHaveAttribute("aria-invalid", "true");
+  await expect(box).toHaveAccessibleDescription("Setujui syarat dan ketentuan dulu.");
+});
+
+test("garis kertas mengikuti variabel tinta", async ({ page }) => {
+  await open(page, "/login/");
+  const panel = page.getByText("Kerja beres,").locator("../..");
+  const image = () => panel.evaluate((el) => getComputedStyle(el).backgroundImage);
+  const before = await image();
+  await page.evaluate(() => document.documentElement.style.setProperty("--nw-ink", "#ff0000"));
+  expect(await image()).not.toBe(before);
 });

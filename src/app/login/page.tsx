@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { demoAuth, DEMO_OTP } from "@/components/demo-auth";
+import { demoAuth, demoGoogle, DEMO_OTP } from "@/components/demo-auth";
 import { LoginScreen } from "@/ui/niniworks/auth/login-screen";
 import { safeNext } from "@/ui/niniworks/auth/rules";
 import { useToast } from "@/ui/niniworks/toast";
@@ -22,7 +22,10 @@ export default function LoginDemoPage() {
       onSuccess={() => enter("Owner")}
       allowRegister
       demoOtp={DEMO_OTP}
-      onGoogle={() => toast({ title: "Masuk dengan Google", description: "Ini hanya contoh.", tone: "info" })}
+      onGoogle={async () => {
+        await demoGoogle();
+        toast({ title: "Masuk dengan Google", description: "Ini hanya contoh.", tone: "info" });
+      }}
       demoRoles={["Owner", "Kasir"].map((role) => ({ label: role, onClick: () => enter(role) }))}
     />
   );

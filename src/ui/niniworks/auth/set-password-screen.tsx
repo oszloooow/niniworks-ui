@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { PasswordInput } from "../secret-input";
 import { AuthLayout } from "./auth-layout";
@@ -25,18 +25,29 @@ export function SetPasswordScreen({
   const [confirm, setConfirm] = useState("");
   const [errors, setErrors] = useState<{ password?: string; confirm?: string }>({});
   const action = useAction();
+  // Disimpan di layar, lalu dibuang dari alamat supaya tidak tertinggal di riwayat browser.
+  const [held, setHeld] = useState(token);
+  if (!held && token) setHeld(token);
+
+  useEffect(() => {
+    if (!held) return;
+    const url = new URL(window.location.href);
+    if (!url.searchParams.has("token")) return;
+    url.searchParams.delete("token");
+    window.history.replaceState(null, "", url);
+  }, [held]);
 
   function submit() {
     const found = newPasswordErrors(password, confirm);
     setErrors(found);
     if (found.password || found.confirm) return;
-    action.run(() => client.setPasswordByToken(token, password), onSuccess);
+    action.run(() => client.setPasswordByToken(held, password), onSuccess);
   }
 
   return (
     <AuthLayout appName={appName} title="Buat password" description="Dipakai untuk masuk ke akun Anda.">
-      <ErrorNote>{token ? action.error?.message : "Link tidak valid. Minta link baru ke admin."}</ErrorNote>
-      {token && (
+      <ErrorNote>{held ? action.message : "Link tidak valid. Minta link baru ke admin."}</ErrorNote>
+      {held && (
         <AuthForm onSubmit={submit}>
           <PasswordInput
             label="Password baru"

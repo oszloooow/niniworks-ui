@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useId, useState } from "react";
 import Link from "next/link";
 import { Checkbox, Input } from "../form";
 import { normalizeEmail } from "../input-rules";
@@ -8,6 +8,7 @@ import { PasswordInput } from "../secret-input";
 import { AuthLayout } from "./auth-layout";
 import {
   AuthForm,
+  BackButton,
   ErrorNote,
   linkClass,
   newPasswordErrors,
@@ -35,6 +36,7 @@ export function RegisterScreen({ client, appName, onSuccess, demoOtp }: AuthScre
   const [errors, setErrors] = useState<Errors>({});
   const [registered, setRegistered] = useState("");
   const register = useAction();
+  const termsId = useId();
 
   function submit() {
     const data = { name: name.trim(), email: normalizeEmail(email), password };
@@ -64,13 +66,19 @@ export function RegisterScreen({ client, appName, onSuccess, demoOtp }: AuthScre
           onResend={() => client.resendVerification(registered)}
           onVerified={onSuccess}
         />
+        <BackButton
+          onClick={() => {
+            setRegistered("");
+            register.reset();
+          }}
+        />
       </AuthLayout>
     );
   }
 
   return (
     <AuthLayout appName={appName} title="Daftar" description="Buat akun baru.">
-      <ErrorNote>{register.error?.message}</ErrorNote>
+      <ErrorNote>{register.message}</ErrorNote>
       <AuthForm onSubmit={submit}>
         <Input
           label="Nama"
@@ -113,8 +121,10 @@ export function RegisterScreen({ client, appName, onSuccess, demoOtp }: AuthScre
             label="Saya setuju dengan syarat dan ketentuan."
             checked={agreed}
             onChange={(e) => setAgreed(e.target.checked)}
+            aria-invalid={errors.terms ? true : undefined}
+            aria-describedby={errors.terms ? termsId : undefined}
           />
-          <ErrorNote>{errors.terms}</ErrorNote>
+          <ErrorNote id={termsId}>{errors.terms}</ErrorNote>
         </div>
         <SubmitButton busy={register.busy}>Daftar</SubmitButton>
       </AuthForm>

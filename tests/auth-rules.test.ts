@@ -23,3 +23,13 @@ describe("safeNext", () => {
       expect(safeNext(bad), String(bad)).toBe("/");
   });
 });
+
+describe("safeNext: titik dan backslash yang dinormalkan browser", () => {
+  it("menolak yang berakhir di host lain", () => {
+    for (const bad of ["/..//jahat.id", "/.//jahat.id/x", "/%2e%2e//jahat.id", "/a/..//jahat.id", "/..\\/jahat.id"])
+      expect(safeNext(bad), bad).toBe("/");
+  });
+  it("mengembalikan path yang sudah dinormalkan", () => {
+    expect(safeNext("/a/../pesanan?x=1#y")).toBe("/pesanan?x=1#y");
+  });
+});

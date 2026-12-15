@@ -15,7 +15,7 @@ export function AuthLayout({
 }) {
   return (
     <div className="grid min-h-dvh grid-rows-[auto_1fr] bg-canvas md:grid-cols-2 md:grid-rows-none">
-      <div className="flex min-w-0 flex-col justify-between gap-6 border-b-[1.5px] border-line-strong bg-[repeating-linear-gradient(0deg,transparent_0_31px,rgb(31_26_20/0.07)_31px_32px)] p-6 md:border-b-0 md:border-r-[1.5px] md:p-11">
+      <div className="flex min-w-0 flex-col justify-between gap-6 border-b-[1.5px] border-line-strong bg-[repeating-linear-gradient(0deg,transparent_0_31px,color-mix(in_srgb,var(--nw-ink)_7%,transparent)_31px_32px)] p-6 md:border-b-0 md:border-r-[1.5px] md:p-11">
         <p className="flex items-center gap-2.5 text-lg font-extrabold text-ink">
           <span aria-hidden className="h-5 w-5 shrink-0 rounded-[50%_50%_50%_3px] bg-accent" />
           <span className="min-w-0 break-words">{appName}</span>
