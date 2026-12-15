@@ -73,4 +73,13 @@ export {
   type AppNotification,
   type AppAccount,
 } from "./topbar-menus";
+export type { AuthClient, AuthResult } from "./auth/client";
+export { passwordError, safeNext } from "./auth/rules";
+export { AuthLayout } from "./auth/auth-layout";
+export type { AuthScreenProps } from "./auth/shared";
+export { LoginScreen } from "./auth/login-screen";
+export { RegisterScreen } from "./auth/register-screen";
+export { ForgotPasswordScreen } from "./auth/forgot-password-screen";
+export { SetPasswordScreen } from "./auth/set-password-screen";
+export { ChangePasswordForm } from "./auth/change-password-form";
 export { DataTable, type ColumnDef, type TableDensity } from "./data-table";

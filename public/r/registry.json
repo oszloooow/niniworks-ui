@@ -87,6 +87,28 @@
       ]
     },
     {
+      "name": "auth",
+      "type": "registry:block",
+      "title": "Niniworks Auth",
+      "description": "Layar masuk, daftar, lupa password (OTP), buat password dari link, dan ganti password. Disambungkan ke server lewat adapter AuthClient.",
+      "dependencies": ["lucide-react"],
+      "registryDependencies": [
+        "https://template.niniworks.com/r/niniworks-base.json",
+        "https://template.niniworks.com/r/form-kit.json"
+      ],
+      "files": [
+        { "path": "src/ui/niniworks/auth/client.ts", "type": "registry:file", "target": "src/ui/niniworks/auth/client.ts" },
+        { "path": "src/ui/niniworks/auth/rules.ts", "type": "registry:file", "target": "src/ui/niniworks/auth/rules.ts" },
+        { "path": "src/ui/niniworks/auth/shared.tsx", "type": "registry:file", "target": "src/ui/niniworks/auth/shared.tsx" },
+        { "path": "src/ui/niniworks/auth/auth-layout.tsx", "type": "registry:file", "target": "src/ui/niniworks/auth/auth-layout.tsx" },
+        { "path": "src/ui/niniworks/auth/login-screen.tsx", "type": "registry:file", "target": "src/ui/niniworks/auth/login-screen.tsx" },
+        { "path": "src/ui/niniworks/auth/register-screen.tsx", "type": "registry:file", "target": "src/ui/niniworks/auth/register-screen.tsx" },
+        { "path": "src/ui/niniworks/auth/forgot-password-screen.tsx", "type": "registry:file", "target": "src/ui/niniworks/auth/forgot-password-screen.tsx" },
+        { "path": "src/ui/niniworks/auth/set-password-screen.tsx", "type": "registry:file", "target": "src/ui/niniworks/auth/set-password-screen.tsx" },
+        { "path": "src/ui/niniworks/auth/change-password-form.tsx", "type": "registry:file", "target": "src/ui/niniworks/auth/change-password-form.tsx" }
+      ]
+    },
+    {
       "name": "niniworks-all",
       "type": "registry:block",
       "title": "Niniworks Complete UI Kit",
@@ -117,6 +139,15 @@
         { "path": "src/ui/niniworks/topbar-menus.tsx", "type": "registry:file", "target": "src/ui/niniworks/topbar-menus.tsx" },
         { "path": "src/ui/niniworks/app-shell.tsx", "type": "registry:file", "target": "src/ui/niniworks/app-shell.tsx" },
         { "path": "src/ui/niniworks/data-table.tsx", "type": "registry:file", "target": "src/ui/niniworks/data-table.tsx" },
+        { "path": "src/ui/niniworks/auth/client.ts", "type": "registry:file", "target": "src/ui/niniworks/auth/client.ts" },
+        { "path": "src/ui/niniworks/auth/rules.ts", "type": "registry:file", "target": "src/ui/niniworks/auth/rules.ts" },
+        { "path": "src/ui/niniworks/auth/shared.tsx", "type": "registry:file", "target": "src/ui/niniworks/auth/shared.tsx" },
+        { "path": "src/ui/niniworks/auth/auth-layout.tsx", "type": "registry:file", "target": "src/ui/niniworks/auth/auth-layout.tsx" },
+        { "path": "src/ui/niniworks/auth/login-screen.tsx", "type": "registry:file", "target": "src/ui/niniworks/auth/login-screen.tsx" },
+        { "path": "src/ui/niniworks/auth/register-screen.tsx", "type": "registry:file", "target": "src/ui/niniworks/auth/register-screen.tsx" },
+        { "path": "src/ui/niniworks/auth/forgot-password-screen.tsx", "type": "registry:file", "target": "src/ui/niniworks/auth/forgot-password-screen.tsx" },
+        { "path": "src/ui/niniworks/auth/set-password-screen.tsx", "type": "registry:file", "target": "src/ui/niniworks/auth/set-password-screen.tsx" },
+        { "path": "src/ui/niniworks/auth/change-password-form.tsx", "type": "registry:file", "target": "src/ui/niniworks/auth/change-password-form.tsx" },
         { "path": "src/ui/niniworks/index.ts", "type": "registry:file", "target": "src/ui/niniworks/index.ts" }
       ]
     }

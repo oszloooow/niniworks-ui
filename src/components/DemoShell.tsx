@@ -8,8 +8,11 @@ import {
   Palette,
   Table2,
 } from "lucide-react";
+import { demoAuth } from "@/components/demo-auth";
 import { AppShell, type NavItem } from "@/ui/niniworks/app-shell";
+import { ChangePasswordForm } from "@/ui/niniworks/auth/change-password-form";
 import { cn } from "@/ui/niniworks/cn";
+import { Modal } from "@/ui/niniworks/overlay";
 import { useToast } from "@/ui/niniworks/toast";
 
 const ACCENTS = [
@@ -70,6 +73,7 @@ const NOTIFICATIONS = [
 
 export function DemoShell({ children }: { children: ReactNode }) {
   const [accent, setAccent] = useState("#ff6a00");
+  const [changingPassword, setChangingPassword] = useState(false);
   const { toast } = useToast();
   const demo = (title: string) => () => toast({ title, description: "Ini hanya contoh." });
 
@@ -121,11 +125,20 @@ export function DemoShell({ children }: { children: ReactNode }) {
         name: "Owner Demo",
         role: "Owner",
         onProfile: demo("Profil"),
-        onChangePassword: demo("Ganti password"),
+        onChangePassword: () => setChangingPassword(true),
         onLogout: demo("Keluar"),
       }}
     >
       {children}
+      <Modal open={changingPassword} onClose={() => setChangingPassword(false)} title="Ganti password">
+        <ChangePasswordForm
+          client={demoAuth}
+          onSuccess={() => {
+            setChangingPassword(false);
+            toast({ title: "Password diganti" });
+          }}
+        />
+      </Modal>
     </AppShell>
   );
 }

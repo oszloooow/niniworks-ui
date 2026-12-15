@@ -1,0 +1,129 @@
+"use client";
+
+import { useState } from "react";
+import Link from "next/link";
+import { Checkbox, Input } from "../form";
+import { normalizeEmail } from "../input-rules";
+import { PasswordInput } from "../secret-input";
+import { AuthLayout } from "./auth-layout";
+import {
+  AuthForm,
+  ErrorNote,
+  linkClass,
+  newPasswordErrors,
+  OtpStep,
+  RESEND_WAIT,
+  SubmitButton,
+  useAction,
+  type AuthScreenProps,
+} from "./shared";
+
+interface Errors {
+  name?: string;
+  email?: string;
+  password?: string;
+  confirm?: string;
+  terms?: string;
+}
+
+export function RegisterScreen({ client, appName, onSuccess, demoOtp }: AuthScreenProps) {
+  const [name, setName] = useState("");
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [confirm, setConfirm] = useState("");
+  const [agreed, setAgreed] = useState(false);
+  const [errors, setErrors] = useState<Errors>({});
+  const [registered, setRegistered] = useState("");
+  const register = useAction();
+
+  function submit() {
+    const data = { name: name.trim(), email: normalizeEmail(email), password };
+    const found: Errors = {
+      name: data.name ? undefined : "Isi nama.",
+      email: /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(data.email) ? undefined : "Isi alamat email yang benar.",
+      ...newPasswordErrors(password, confirm),
+      terms: agreed ? undefined : "Setujui syarat dan ketentuan dulu.",
+    };
+    setErrors(found);
+    if (Object.values(found).some(Boolean)) return;
+    register.run(
+      () => client.register(data),
+      () => setRegistered(data.email),
+    );
+  }
+
+  if (registered) {
+    return (
+      <AuthLayout appName={appName} title="Verifikasi email" description={registered}>
+        <OtpStep
+          submitLabel="Verifikasi"
+          demoOtp={demoOtp}
+          notice="Masukkan kode 6 angka yang dikirim ke email Anda."
+          wait={RESEND_WAIT}
+          onVerify={(otp) => client.verifyEmail(registered, otp)}
+          onResend={() => client.resendVerification(registered)}
+          onVerified={onSuccess}
+        />
+      </AuthLayout>
+    );
+  }
+
+  return (
+    <AuthLayout appName={appName} title="Daftar" description="Buat akun baru.">
+      <ErrorNote>{register.error?.message}</ErrorNote>
+      <AuthForm onSubmit={submit}>
+        <Input
+          label="Nama"
+          name="name"
+          autoComplete="name"
+          value={name}
+          onChange={(e) => setName(e.target.value)}
+          error={errors.name}
+        />
+        <Input
+          label="Email"
+          name="email"
+          type="email"
+          autoComplete="email"
+          autoCapitalize="none"
+          spellCheck={false}
+          value={email}
+          onChange={(e) => setEmail(e.target.value)}
+          error={errors.email}
+        />
+        <PasswordInput
+          label="Password"
+          name="new-password"
+          autoComplete="new-password"
+          hint="Minimal 8 karakter."
+          value={password}
+          onChange={(e) => setPassword(e.target.value)}
+          error={errors.password}
+        />
+        <PasswordInput
+          label="Ulangi password"
+          name="confirm-password"
+          autoComplete="new-password"
+          value={confirm}
+          onChange={(e) => setConfirm(e.target.value)}
+          error={errors.confirm}
+        />
+        <div>
+          <Checkbox
+            label="Saya setuju dengan syarat dan ketentuan."
+            checked={agreed}
+            onChange={(e) => setAgreed(e.target.checked)}
+          />
+          <ErrorNote>{errors.terms}</ErrorNote>
+        </div>
+        <SubmitButton busy={register.busy}>Daftar</SubmitButton>
+      </AuthForm>
+      <p className="text-center text-sm text-ink-muted">
+        Sudah punya akun?{" "}
+        <Link href="/login" className={linkClass}>
+          Masuk
+        </Link>
+      </p>
+    </AuthLayout>
+  );
+}
