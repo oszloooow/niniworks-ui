@@ -40,10 +40,13 @@ function Dialog({
   describedBy,
   backCloses,
   backKeep,
+  onForcedClose,
 }: {
   open: boolean;
   onClose: () => void;
   place: Placement;
+  /** Dipanggil saat browser menutup paksa dialog yang harus tetap terbuka. Bawaan: `onClose`. */
+  onForcedClose?: () => void;
   locked?: boolean;
   /** Back menutup dialog. Bawaan: ya di profil kiosk, tidak di web. */
   backCloses?: boolean;
@@ -97,7 +100,7 @@ function Dialog({
           e.currentTarget.showModal();
           announce(e.currentTarget, true);
           // Isian belum disimpan: tanya dulu, jangan hanya membuka lagi.
-          if (!locked) onClose();
+          if (!locked) (onForcedClose ?? onClose)();
         } else onClose();
       }}
       onClick={(e) => {
@@ -140,12 +143,14 @@ export function Modal({
   describedBy,
   backCloses,
   backKeep,
+  onForcedClose,
 }: {
   open: boolean;
   onClose: () => void;
   title: string;
   backCloses?: boolean;
   backKeep?: () => boolean;
+  onForcedClose?: () => void;
   /** Kunci dialog: tombol Tutup mati dan penutupan paksa dibatalkan. */
   closeDisabled?: boolean;
   /** id elemen yang menjelaskan isi dialog, untuk pembaca layar. */
@@ -164,6 +169,7 @@ export function Modal({
       describedBy={describedBy}
       backCloses={backCloses}
       backKeep={backKeep}
+      onForcedClose={onForcedClose}
     >
       <div className="p-5 sm:p-6">
         <div className="mb-4 flex items-start justify-between gap-3">
@@ -197,6 +203,7 @@ export function Drawer({
   describedBy,
   backCloses,
   backKeep,
+  onForcedClose,
   children,
 }: {
   open: boolean;
@@ -208,6 +215,7 @@ export function Drawer({
   describedBy?: string;
   backCloses?: boolean;
   backKeep?: () => boolean;
+  onForcedClose?: () => void;
   children?: ReactNode;
 }) {
   return (
@@ -220,6 +228,7 @@ export function Drawer({
       describedBy={describedBy}
       backCloses={backCloses}
       backKeep={backKeep}
+      onForcedClose={onForcedClose}
     >
       <div className="p-5 sm:p-6">
         <div className="mb-3 flex items-center justify-between gap-3">

@@ -68,7 +68,6 @@ export default function PerilakuPage() {
     await new Promise((r) => setTimeout(r, 300));
     if (nama === "gagal") throw new Error("Gagal menyimpan. Periksa koneksi, lalu coba lagi.");
     toast({ title: "Pengguna disimpan" });
-    if (nama === "pindah") router.push("/data/");
   }
 
   const visible = status ? ROWS.filter((r) => r.status === status) : ROWS;
@@ -147,7 +146,10 @@ export default function PerilakuPage() {
           variant={v}
           title={v === "modal" ? "Tambah pengguna" : "Ubah pengguna"}
           dirty={nama !== ""}
-          onClose={() => setMode(null)}
+          onClose={() => {
+            setMode(null);
+            if (nama === "pindah") router.push("/data/");
+          }}
           onSubmit={save}
         >
           <Input label="Nama" value={nama} onChange={(e) => setNama(e.target.value)} />

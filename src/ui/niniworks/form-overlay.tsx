@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useId, useRef, useState, type FormEvent, type ReactNode } from "react";
+import { releaseTopBackEntry } from "./back-close";
 import { Button } from "./button";
 import { Drawer, Modal } from "./overlay";
 
@@ -24,6 +25,7 @@ export function FormOverlay({
   title: string;
   dirty: boolean;
   onClose: () => void;
+  /** Jangan pindah halaman di sini: lakukan di `onClose`, sesudah riwayat panel dilepas. */
   onSubmit: () => Promise<void>;
   submitLabel?: string;
   children: ReactNode;
@@ -85,6 +87,8 @@ export function FormOverlay({
     } catch (err) {
       setError((err instanceof Error && err.message) || "Gagal menyimpan. Coba lagi.");
     }
+    // Riwayat mundur dulu; `onClose` boleh langsung pindah halaman (router.push).
+    if (ok) await releaseTopBackEntry();
     running.current = false;
     setBusy(false);
     if (ok) onClose();
@@ -152,6 +156,10 @@ export function FormOverlay({
     closeDisabled: busy,
     backCloses: true,
     backKeep: () => live.current.dirty || live.current.busy,
+    // Ditutup paksa saat konfirmasi sudah tampil: konfirmasinya tetap, jangan ditutup.
+    onForcedClose: () => {
+      if (!asking) ask();
+    },
     footer,
   };
 

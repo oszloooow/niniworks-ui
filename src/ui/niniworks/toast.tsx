@@ -58,6 +58,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
   const [dialogs, setDialogs] = useState<HTMLDialogElement[]>([]);
   const [announcement, setAnnouncement] = useState("");
   const nextId = useRef(1);
+  const announceTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
   const itemsRef = useRef<ToastItem[]>([]);
   const timers = useRef(new Map<number, { timer: ReturnType<typeof setTimeout>; left: number; since: number }>());
 
@@ -107,6 +108,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     const all = timers.current;
     return () => {
+      clearTimeout(announceTimer.current);
       all.forEach((t) => clearTimeout(t.timer));
       all.clear();
     };
@@ -118,17 +120,25 @@ export function ToastProvider({ children }: { children: ReactNode }) {
       let next = [...itemsRef.current, { id, title, description, tone, action }];
       // Lewat batas: buang yang paling lama, tapi yang gagal dan yang beraksi dipertahankan selama bisa.
       while (next.length > MAX_TOASTS) {
+        // Toast yang baru tidak pernah dibuang sendiri.
+        const older = next.filter((x) => x.id !== id);
         const victim =
-          next.find((x) => x.tone !== "danger" && !x.action) ??
-          next.find((x) => x.tone !== "danger") ??
-          next[0];
+          older.find((x) => x.tone !== "danger" && !x.action) ??
+          older.find((x) => x.tone !== "danger") ??
+          older[0];
         clearTimer(victim.id);
         next = next.filter((x) => x !== victim);
       }
       commit(next);
       // Gagal dan toast beraksi (Urungkan) tetap sampai ditutup.
       if (tone !== "danger" && !action) schedule(id, AUTO_HIDE_MS);
-      if (tone !== "danger") setAnnouncement(`${title}${description ? `. ${description}` : ""}`);
+      if (tone !== "danger") {
+        // Kosongkan dulu supaya teks yang sama berturut-turut tetap diumumkan.
+        const text = `${title}${description ? `. ${description}` : ""}`;
+        setAnnouncement("");
+        clearTimeout(announceTimer.current);
+        announceTimer.current = setTimeout(() => setAnnouncement(text), 60);
+      }
     },
     [clearTimer, commit, schedule],
   );

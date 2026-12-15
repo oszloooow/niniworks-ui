@@ -335,3 +335,106 @@ test("breadcrumb tanpa href: bukan link dan tombol kembali HP dihilangkan", asyn
   await page.setViewportSize({ width: 360, height: 740 });
   await expect(page.getByRole("link", { name: /^Kembali ke/ })).toHaveCount(0);
 });
+
+/** Riwayat bersih: Back dari halaman langsung keluar ke halaman awal, tanpa entri sisa. */
+async function expectNoStaleEntry(page: Page, path: string) {
+  await expect.poll(() => page.evaluate(() => Boolean((history.state as { nwOverlay?: boolean } | null)?.nwOverlay))).toBe(false);
+  expect(new URL(page.url()).pathname).toBe(path);
+  await page.goBack();
+  await expect.poll(() => page.url()).toBe("about:blank");
+}
+
+test("simpan lalu pindah dengan router lambat: tetap di tujuan dan tanpa entri sisa (I6)", async ({ page }) => {
+  await page.route(/\/data\/.*(txt|rsc)/, async (route) => {
+    await new Promise((r) => setTimeout(r, 700));
+    await route.continue();
+  });
+  await open(page, "/perilaku/");
+  await page.getByRole("button", { name: "Tambah pengguna" }).click();
+  const form = page.getByRole("dialog", { name: "Tambah pengguna" });
+  await form.getByLabel("Nama").fill("pindah");
+  await form.getByRole("button", { name: "Simpan" }).click();
+  await expect(page).toHaveURL(/\/data\/$/, { timeout: 15000 });
+  await page.waitForTimeout(500);
+  expect(new URL(page.url()).pathname).toBe("/data/");
+  await page.goBack();
+  await expect(page).toHaveURL(/\/perilaku\/$/);
+  expect(await page.evaluate(() => Boolean((history.state as { nwOverlay?: boolean } | null)?.nwOverlay))).toBe(false);
+});
+
+test("tutup dengan tombol X tidak meninggalkan entri riwayat (I6)", async ({ page }) => {
+  await open(page, "/perilaku/");
+  await page.getByRole("button", { name: "Tambah pengguna" }).click();
+  const form = page.getByRole("dialog", { name: "Tambah pengguna" });
+  await form.getByRole("button", { name: "Tutup" }).click();
+  await expect(form).toBeHidden();
+  await expectNoStaleEntry(page, "/perilaku/");
+});
+
+test("buka lalu langsung tutup tidak meninggalkan entri riwayat (I6)", async ({ page }) => {
+  await open(page, "/perilaku/");
+  await page.getByRole("button", { name: "Tambah pengguna" }).click();
+  await page.keyboard.press("Escape");
+  await expectNoStaleEntry(page, "/perilaku/");
+});
+
+test("dua panel ditutup bersamaan tidak meninggalkan entri riwayat (I6)", async ({ page }) => {
+  await open(page, "/perilaku/kiosk/");
+  await page.getByRole("button", { name: "Buka dua panel" }).click();
+  await page.getByRole("button", { name: "Tutup keduanya" }).click();
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  await expectNoStaleEntry(page, "/perilaku/kiosk/");
+});
+
+test("kolom inline tidak membuat tabel berputar dan ketikan tidak tertimpa (N1)", async ({ page }) => {
+  await open(page, "/perilaku/inline/");
+  const search = page.getByPlaceholder("Cari");
+  await search.fill("INV-11");
+  await page.waitForTimeout(1000);
+  await expect(search).toHaveValue("INV-11");
+  await expect(page.getByText("INV-110").first()).toBeAttached();
+  const renders = await page.evaluate(() => (window as unknown as { __renders?: number }).__renders ?? 0);
+  expect(renders).toBeLessThan(80);
+});
+
+test("toast baru tidak pernah dibuang sendiri walau semua toast lain gagal (N3)", async ({ page }) => {
+  await open(page, "/perilaku/");
+  for (let i = 0; i < 3; i++) await page.getByRole("button", { name: "Toast gagal" }).click();
+  await page.getByRole("button", { name: "Toast berhasil" }).click();
+  const all = page.locator("[data-toast]");
+  await expect(all).toHaveCount(3);
+  await expect(all.filter({ hasText: "Transaksi disimpan" })).toHaveCount(1);
+});
+
+test("teks toast yang sama berturut-turut diumumkan ulang (N2)", async ({ page }) => {
+  await open(page, "/perilaku/");
+  await page.evaluate(() => {
+    const w = window as unknown as { __mut: number };
+    w.__mut = 0;
+    new MutationObserver((m) => (w.__mut += m.length)).observe(document.querySelector("[role=status]")!, {
+      childList: true,
+      characterData: true,
+      subtree: true,
+    });
+  });
+  await page.getByRole("button", { name: "Toast berhasil" }).click();
+  await page.waitForTimeout(300);
+  const first = await page.evaluate(() => (window as unknown as { __mut: number }).__mut);
+  await page.getByRole("button", { name: "Toast berhasil" }).click();
+  await page.waitForTimeout(300);
+  const second = await page.evaluate(() => (window as unknown as { __mut: number }).__mut);
+  expect(second - first).toBeGreaterThanOrEqual(2);
+  await expect(page.locator("[role=status]")).toContainText("Transaksi disimpan");
+});
+
+test("close paksa saat konfirmasi buang tampil mempertahankan konfirmasi (N4)", async ({ page }) => {
+  await open(page, "/perilaku/");
+  await page.getByRole("button", { name: "Tambah pengguna" }).click();
+  const form = page.getByRole("dialog", { name: "Tambah pengguna" });
+  await form.getByLabel("Nama").fill("Budi");
+  await page.keyboard.press("Escape");
+  await expect(discard(page)).toBeVisible();
+  await page.locator("dialog[open]").evaluate((n: HTMLDialogElement) => n.close());
+  await expect(form).toBeVisible();
+  await expect(discard(page)).toBeVisible();
+});

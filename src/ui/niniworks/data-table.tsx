@@ -113,13 +113,12 @@ export function DataTable<T>({
   const [density, setDensity] = useState<TableDensity>(defaultDensity);
   const [restored, setRestored] = useState(!urlState);
   const containerRef = useRef<HTMLDivElement>(null);
-  const urlOpts = useMemo(
-    () => ({
-      prefix: urlKey,
-      sortKeys: columns.filter((c) => c.sortable !== false && c.accessor).map((c) => c.key),
-    }),
-    [urlKey, columns],
-  );
+  // Kolom sering ditulis inline (array baru tiap render): dibaca lewat ref, bukan dependensi.
+  const sortKeysRef = useRef<string[]>([]);
+  useEffect(() => {
+    sortKeysRef.current = columns.filter((c) => c.sortable !== false && c.accessor).map((c) => c.key);
+  });
+  const urlOpts = () => ({ prefix: urlKey, sortKeys: sortKeysRef.current });
 
   // Sesudah "Coba lagi" berhasil, fokus pindah ke tabel supaya tidak hilang bersama tombolnya.
   const hadError = useRef(false);
@@ -134,12 +133,12 @@ export function DataTable<T>({
   // Pulihkan dari alamat setelah hidrasi (alamat tidak ada saat build statis).
   useEffect(() => {
     if (!urlState) return;
-    const saved = readListState(new URLSearchParams(window.location.search), urlOpts);
+    const saved = readListState(new URLSearchParams(window.location.search), urlOpts());
     setQuery(saved.search);
     setSort({ key: saved.sort, dir: saved.dir });
     setPage(saved.page);
     setRestored(true);
-  }, [urlState, urlOpts]);
+  }, [urlState, urlKey]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const filterKey = JSON.stringify(filters ?? {});
   const lastFilterKey = useRef(filterKey);
@@ -193,11 +192,11 @@ export function DataTable<T>({
           page: processed.page,
           filters: JSON.parse(filterKey) as Record<string, string>,
         },
-        urlOpts,
+        urlOpts(),
       );
       const current = new URLSearchParams(window.location.search);
       // Parameter milik tabel lain atau halaman tetap dipertahankan.
-      const mine = readListState(current, urlOpts);
+      const mine = readListState(current, urlOpts());
       const keep = new URLSearchParams();
       const ownKeys = new Set(
         ["q", "sort", "dir", "page", ...Object.keys(mine.filters).map((k) => `f.${k}`)].map((k) =>
@@ -224,7 +223,7 @@ export function DataTable<T>({
       clearTimeout(t);
       window.removeEventListener("pagehide", flush);
     };
-  }, [urlState, urlKey, urlOpts, restored, query, sort, processed.page, filterKey]);
+  }, [urlState, urlKey, restored, query, sort, processed.page, filterKey]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const primaryCols = useMemo(
     () => columns.filter((c) => (c.priority ?? 1) === 1),

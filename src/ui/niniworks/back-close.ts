@@ -8,6 +8,29 @@ import { useEffect, useRef } from "react";
  */
 interface Entry {
   onPop: () => void;
+  /** Alamat saat entri dipasang; entri hanya dilepas bila alamat ini masih berlaku. */
+  loc: string;
+}
+
+const here = () => window.location.pathname + window.location.search;
+let released: Entry[] = [];
+let flushQueued = false;
+
+/**
+ * Panel yang ditutup lewat kode melepas entrinya. Beberapa panel yang ditutup bersamaan
+ * dilepas sekaligus (satu go(-n)). Bila alamat sudah berpindah (mis. simpan lalu
+ * router.push) atau entri aktif bukan entri panel, riwayat tidak disentuh.
+ */
+function flushReleased() {
+  flushQueued = false;
+  const list = released;
+  released = [];
+  const state = window.history.state as { nwOverlay?: boolean } | null;
+  if (!state?.nwOverlay) return;
+  const n = list.filter((e) => e.loc === here()).length;
+  if (n === 0) return;
+  skip += 1;
+  window.history.go(-n);
 }
 
 const stack: Entry[] = [];
@@ -19,9 +42,31 @@ function pushEntry() {
   window.history.pushState({ ...(window.history.state ?? {}), nwOverlay: true }, "");
 }
 
-function onPopState() {
+const waiting: Array<() => void> = [];
+
+/**
+ * Lepas entri panel teratas dan tunggu browser selesai mundur. Pakai ini sebelum
+ * pindah halaman sesudah simpan, supaya navigasi baru tidak berlomba dengan mundurnya riwayat.
+ */
+export function releaseTopBackEntry(): Promise<void> {
+  const entry = stack[stack.length - 1];
+  const state = window.history.state as { nwOverlay?: boolean } | null;
+  if (!entry || !state?.nwOverlay || entry.loc !== here()) return Promise.resolve();
+  stack.pop();
+  return new Promise((resolve) => {
+    waiting.push(resolve);
+    skip += 1;
+    window.history.back();
+  });
+}
+
+function onPopState(e: PopStateEvent) {
   if (skip > 0) {
     skip -= 1;
+    waiting.shift()?.();
+    // Mundur buatan sendiri: jangan sampai router Next ikut memulihkan state dan
+    // membatalkan navigasi yang sedang berjalan (mis. router.push sesudah simpan).
+    e.stopImmediatePropagation();
     return;
   }
   stack[stack.length - 1]?.onPop();
@@ -41,6 +86,7 @@ export function useBackClose(open: boolean, onClose: () => void, keepOpen?: () =
   useEffect(() => {
     if (!open) return;
     const entry: Entry = {
+      loc: here(),
       onPop() {
         if (latest.current.keepOpen?.()) pushEntry();
         else stack.splice(stack.indexOf(entry), 1);
@@ -50,23 +96,18 @@ export function useBackClose(open: boolean, onClose: () => void, keepOpen?: () =
     pushEntry();
     stack.push(entry);
     if (!bound) {
-      window.addEventListener("popstate", onPopState);
+      window.addEventListener("popstate", onPopState, true);
       bound = true;
     }
     return () => {
       const i = stack.indexOf(entry);
       if (i < 0) return; // Back sudah mengambil entrinya.
       stack.splice(i, 1);
-      // Mundur hanya kalau entri aktif masih entri panel. Sesudah simpan lalu pindah
-      // halaman (router.push) navigasi baru selesai sedikit kemudian, jadi periksa
-      // belakangan dan jangan menyentuh riwayat bila ada panel lain yang terbuka.
-      setTimeout(() => {
-        const state = window.history.state as { nwOverlay?: boolean } | null;
-        if (stack.length === 0 && state?.nwOverlay) {
-          skip += 1;
-          window.history.back();
-        }
-      }, 150);
+      released.push(entry);
+      if (!flushQueued) {
+        flushQueued = true;
+        queueMicrotask(flushReleased);
+      }
     };
   }, [open]);
 }
