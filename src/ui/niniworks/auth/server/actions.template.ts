@@ -42,6 +42,11 @@
  *        setPasswordByToken: a.setPasswordByToken, changePassword: a.changePassword,
  *      };
  *
+ * WAJIB: pasang batas per IP di Nginx atau Cloudflare untuk semua jalur auth dan server action
+ * (mis. rate limiting rule per IP pada /login, /lupa-password, /register, /api/auth). Pembatas di
+ * berkas ini ada di memori dan berkunci pada masukan pengguna; tanpa batas per IP, penyerang bisa
+ * memenuhinya dengan isian karangan (lalu `limiter_full` muncul di onEvent dan kunci baru ditahan).
+ *
  * Server action adalah endpoint publik: semua argumen dicek ulang di `createFlows`.
  * Peran dan izin tetap dicek di server pada setiap aksi aplikasi, bukan hanya di layar.
  */

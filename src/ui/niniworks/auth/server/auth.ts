@@ -26,6 +26,8 @@ export interface NiniAuthOptions {
   onEvent?: (e: AuthEvent) => void;
   /** Hanya untuk pembatas percobaan. */
   now?: () => number;
+  /** Batas jumlah kunci tiap pembatas (bawaan 50.000). Lewat batas, kunci baru ditahan. */
+  maxKeys?: number;
   /** Mis. [nextCookies()] dari "better-auth/next-js". nextCookies harus yang terakhir. */
   plugins?: BetterAuthPlugin[];
 }
@@ -154,10 +156,10 @@ export function createNiniAuth(opts: NiniAuthOptions) {
       while (pending.size) await Promise.all([...pending]);
     },
     limits: {
-      login: createLimiter({ max: 5, windowMs: 15 * MIN, now }),
-      cooldown: createLimiter({ max: 1, windowMs: MIN, now }),
-      quota: createLimiter({ max: 3, windowMs: 15 * MIN, now }),
-      change: createLimiter({ max: 5, windowMs: 15 * MIN, now }),
+      login: createLimiter({ max: 5, windowMs: 15 * MIN, now, maxKeys: opts.maxKeys }),
+      cooldown: createLimiter({ max: 1, windowMs: MIN, now, maxKeys: opts.maxKeys }),
+      quota: createLimiter({ max: 3, windowMs: 15 * MIN, now, maxKeys: opts.maxKeys }),
+      change: createLimiter({ max: 5, windowMs: 15 * MIN, now, maxKeys: opts.maxKeys }),
     },
   };
 

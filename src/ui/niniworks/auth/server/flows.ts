@@ -1,4 +1,4 @@
-import { createHash } from "node:crypto";
+import { createHash, createHmac, randomBytes } from "node:crypto";
 import type { AuthResult } from "../client";
 import { passwordError } from "../rules";
 import type { NiniAuth } from "./auth";
@@ -54,7 +54,7 @@ function codeOf(e: unknown): string | undefined {
 }
 
 /** Galat OTP Better Auth menjadi hasil untuk layar. */
-function otpFailure(e: unknown): Fail {
+function otpFailure(e: unknown, emit: (e: { type: string }) => void): Fail {
   switch (codeOf(e)) {
     case "OTP_EXPIRED":
       return fail("EXPIRED", MSG.otpExpired);
@@ -64,6 +64,7 @@ function otpFailure(e: unknown): Fail {
     case "USER_NOT_FOUND":
       return fail("INVALID", MSG.otpWrong);
     default:
+      emit({ type: "error" });
       return fail("ERROR", MSG.trouble);
   }
 }
@@ -95,19 +96,30 @@ export function createFlows(auth: NiniAuth) {
     return fail("ERROR", MSG.trouble);
   };
   const locked = (retryAfterSec: number) => fail("LOCKED", MSG.locked, retryAfterSec);
+  /** Hasil ditahan. Kunci penuh dicatat terpisah dari percobaan berlebih supaya operator melihat serangan. */
+  const held = (t: { retryAfterSec: number; full?: boolean }, event = "locked") => {
+    rt.emit({ type: t.full ? "limiter_full" : event });
+    return locked(t.retryAfterSec);
+  };
+  // Kunci acak per proses untuk isian tak dikenal (pembatas hanya di memori).
+  const limitSalt = randomBytes(16);
 
   /**
    * Kunci kode reset. Akun yang ada memakai emailnya; identifier yang tak dikenal memakai alamat
    * bayangan, supaya kode tetap dibuat, kedaluwarsa, dan menghitung percobaan persis sama.
    */
-  async function resetKey(raw: unknown): Promise<{ key: string; user: UserRow | null }> {
+  async function resetKey(raw: unknown): Promise<{ key: string; user: UserRow | null; limitKey: string }> {
     const ident = parseIdentifier(raw);
     const user = await findUser(ident);
+    const normalized = normalizeIdentifier(raw);
+    const digest = createHash("sha256").update(normalized).digest("hex").slice(0, 32);
+    const limitDigest = createHmac("sha256", limitSalt).update(normalized).digest("hex").slice(0, 32);
+    // Batas per akun (id), bukan per isian: email dan username milik satu akun berbagi satu batas.
+    const limitKey = user ? `reset:u:${user.id}` : `reset:d:${limitDigest}`;
     // Akun username-saja (alamat internal) tak punya kotak surat: diperlakukan seperti akun tak ada,
     // dan memakai link dari admin. Tidak ada kode asli yang dibuat untuknya.
-    if (user && !isInternalEmail(user.email)) return { key: user.email.toLowerCase(), user };
-    const digest = createHash("sha256").update(normalizeIdentifier(raw)).digest("hex").slice(0, 32);
-    return { key: `d-${digest}@reset.invalid`, user: null };
+    if (user && !isInternalEmail(user.email)) return { key: user.email.toLowerCase(), user, limitKey };
+    return { key: `d-${digest}@reset.invalid`, user: null, limitKey };
   }
 
   const issueOtp = (email: string, type: "email-verification" | "forget-password") =>
@@ -116,15 +128,17 @@ export function createFlows(auth: NiniAuth) {
   // ---- login ----------------------------------------------------------------------------
 
   async function login(identifier: string, password: string, headers: Headers): Promise<AuthResult> {
+    // Hanya isian yang bentuknya valid yang mengambil slot pembatas; sampah ditolak tanpa
+    // memenuhi peta kunci (jalur waktunya sama: tetap membayar verifikasi hash).
+    const ident = parseIdentifier(identifier);
     const key = `login:${normalizeIdentifier(identifier)}`;
-    const taken = rt.limits.login.take(key);
-    if (!taken.ok) {
-      rt.emit({ type: "login_locked" });
-      return locked(taken.retryAfterSec);
+    if (ident) {
+      const taken = rt.limits.login.take(key);
+      if (!taken.ok) return held(taken, "login_locked");
     }
     try {
       const c = await ctx();
-      const user = await findUser(parseIdentifier(identifier));
+      const user = await findUser(ident);
       const credential = user ? await c.internalAdapter.findCredentialAccount(user.id) : null;
       // Akun yang tak ada tetap membayar waktu verifikasi, supaya tidak bisa dibedakan dari lamanya.
       let dummy = dummyHashes.get(c);
@@ -164,7 +178,7 @@ export function createFlows(auth: NiniAuth) {
     if (pwError || password.length > 128) return fail("INVALID", pwError ?? "Password terlalu panjang.");
 
     const taken = takeResend(`verify:${email}`);
-    if (!taken.ok) return locked(taken.retryAfterSec);
+    if (!taken.ok) return held(taken);
 
     try {
       const c = await ctx();
@@ -211,7 +225,7 @@ export function createFlows(auth: NiniAuth) {
       await auth.api.verifyEmailOTP({ body: { email: e, otp } });
       return OK;
     } catch (err) {
-      return otpFailure(err);
+      return otpFailure(err, rt.emit);
     }
   }
 
@@ -220,7 +234,7 @@ export function createFlows(auth: NiniAuth) {
     const e = normalizeIdentifier(email);
     if (!emailSchema.safeParse(e).success) return OK;
     const taken = takeResend(`verify:${e}`);
-    if (!taken.ok) return locked(taken.retryAfterSec);
+    if (!taken.ok) return held(taken);
     try {
       const c = await ctx();
       const found = await c.internalAdapter.findUserByEmail(e, { includeAccounts: false });
@@ -244,18 +258,20 @@ export function createFlows(auth: NiniAuth) {
   async function requestReset(identifier: string, headers: Headers): Promise<AuthResult> {
     void headers;
     if (!normalizeIdentifier(identifier)) return fail("INVALID", "Isi email atau username.");
-    // Batas dihitung per isian, ada atau tidaknya akun, supaya jawabannya sama.
-    const taken = takeResend(`reset:${normalizeIdentifier(identifier)}`);
-    if (!taken.ok) return locked(taken.retryAfterSec);
+    // Isian yang bentuknya tak valid tidak mengambil slot dan tidak membuat kode bayangan.
+    if (!parseIdentifier(identifier)) return OK;
     try {
-      const { key, user } = await resetKey(identifier);
+      const { key, user, limitKey } = await resetKey(identifier);
+      // Batas dihitung per akun (atau per isian bila tak ada akun), supaya jawabannya sama.
+      const taken = takeResend(limitKey);
+      if (!taken.ok) return held(taken);
       const otp = await issueOtp(key, "forget-password");
       if (user) {
         // Di latar belakang: lamanya SMTP tidak membedakan akun ada dan tidak ada, dan SMTP gagal
         // tidak mengubah jawaban. Kegagalan hanya dicatat.
         rt.background(
           rt.send("reset-otp", user.email, { name: user.name, otp }).then((r) => {
-            if (!r.sent && !isInternalEmail(user.email)) rt.emit({ type: "email_failed", userId: user.id });
+            if (!r.sent) rt.emit({ type: "email_failed", userId: user.id });
           }),
         );
       }
@@ -273,7 +289,7 @@ export function createFlows(auth: NiniAuth) {
       await auth.api.checkVerificationOTP({ body: { email: key, type: "forget-password", otp } });
       return OK;
     } catch (err) {
-      return otpFailure(err);
+      return otpFailure(err, rt.emit);
     }
   }
 
@@ -289,7 +305,7 @@ export function createFlows(auth: NiniAuth) {
       await auth.api.resetPasswordEmailOTP({ body: { email: key, otp, password } });
       return OK;
     } catch (err) {
-      return otpFailure(err);
+      return otpFailure(err, rt.emit);
     }
   }
 
@@ -332,7 +348,7 @@ export function createFlows(auth: NiniAuth) {
       if (next.length > 128) return fail("INVALID", "Password terlalu panjang.");
       const key = `change:${session.user.id}`;
       const taken = rt.limits.change.take(key);
-      if (!taken.ok) return locked(taken.retryAfterSec);
+      if (!taken.ok) return held(taken);
       try {
         await auth.api.changePassword({
           body: { currentPassword: typeof current === "string" ? current : "", newPassword: next, revokeOtherSessions: true },

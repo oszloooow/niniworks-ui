@@ -5,7 +5,7 @@
  */
 export interface Limiter {
   /** Mencatat satu percobaan. `ok: false` berarti ditahan; percobaan yang ditahan tidak dicatat. */
-  take(key: string): { ok: boolean; retryAfterSec: number };
+  take(key: string): { ok: boolean; retryAfterSec: number; /** true bila ditolak karena jumlah kunci penuh, bukan karena percobaan berlebih */ full?: boolean };
   reset(key: string): void;
 }
 
@@ -37,7 +37,7 @@ export function createLimiter(opts: {
       sweep(t);
       const known = hits.get(key);
       if (!known && hits.size >= maxKeys) {
-        return { ok: false, retryAfterSec: Math.max(1, Math.ceil(opts.windowMs / 1000)) };
+        return { ok: false, retryAfterSec: Math.max(1, Math.ceil(opts.windowMs / 1000)), full: true };
       }
       const list = (known ?? []).filter((h) => t - h < opts.windowMs);
       if (list.length >= opts.max) {

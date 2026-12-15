@@ -15,7 +15,7 @@ interface Mail {
   text: string;
 }
 
-function setup(o: { allowRegister?: boolean; google?: { clientId: string; clientSecret: string } } = {}) {
+function setup(o: { allowRegister?: boolean; maxKeys?: number; google?: { clientId: string; clientSecret: string } } = {}) {
   const db = { user: [], session: [], account: [], verification: [] };
   const mails: Mail[] = [];
   const events: { type: string; userId?: string }[] = [];
@@ -32,6 +32,7 @@ function setup(o: { allowRegister?: boolean; google?: { clientId: string; client
     mailer,
     allowRegister: o.allowRegister,
     google: o.google,
+    maxKeys: o.maxKeys,
     onEvent: (e) => events.push(e),
   });
   const flows = createFlows(auth);
@@ -660,5 +661,36 @@ describe("akun tanpa email dan alamat", () => {
     const plain = createHash("sha256").update(otp).digest("base64url");
     expect(JSON.stringify(s.db.verification)).not.toContain(plain);
     expect(await s.flows.checkResetOtp("owner@toko.id", otp, H())).toEqual({ ok: true });
+  });
+});
+
+describe("batas penuh dan kunci pembatas", () => {
+  it("isian tak valid tidak mengambil slot; kunci penuh memberi LOCKED dan kejadian limiter_full", async () => {
+    const s = setup({ maxKeys: 3 });
+    for (let i = 0; i < 20; i++) {
+      expect(await s.flows.login(`sampah ${i}`, "salahsalah", H())).toEqual(WRONG);
+      expect(await s.flows.login(`a:b${i}@toko.id`, "salahsalah", H())).toEqual(WRONG);
+    }
+    expect(await s.flows.requestReset("sampah x", H())).toEqual({ ok: true });
+    for (const id of ["u1@toko.id", "u2@toko.id", "u3@toko.id"]) expect(await s.flows.login(id, "salahsalah", H())).toEqual(WRONG);
+    expect(s.events.some((e) => e.type === "limiter_full")).toBe(false);
+    const full = await s.flows.login("u4@toko.id", "salahsalah", H());
+    expect(full).toMatchObject({ ok: false, code: "LOCKED" });
+    expect(s.events.filter((e) => e.type === "limiter_full")).toHaveLength(1);
+    expect(s.events.some((e) => e.type === "login_locked")).toBe(false);
+    // kunci yang sudah ada tetap berjalan
+    expect(await s.flows.login("u1@toko.id", "salahsalah", H())).toEqual(WRONG);
+  });
+
+  it("email dan username akun yang sama berbagi satu batas reset", async () => {
+    const s = setup();
+    await s.seed({ username: "budi", email: "budi@toko.id", password: "rahasia123" });
+    expect(await s.flows.requestReset("budi@toko.id", H())).toEqual({ ok: true });
+    expect(await s.flows.requestReset("budi", H())).toMatchObject({ ok: false, code: "LOCKED", retryAfterSec: 60 });
+    await s.flows.idle();
+    expect(s.mailsTo("budi@toko.id", "Kode reset password")).toHaveLength(1);
+    // isian tak dikenal tetap memberi hasil yang sama
+    expect(await s.flows.requestReset("hantu", H())).toEqual({ ok: true });
+    expect(await s.flows.requestReset("hantu@toko.id", H())).toEqual({ ok: true });
   });
 });
