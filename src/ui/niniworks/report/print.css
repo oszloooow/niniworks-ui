@@ -9,17 +9,66 @@
     margin: 12mm;
   }
 
+  /* Cetak selalu terang dan polos, apa pun gaya (pro/fun): tanpa bayangan dan tepi bergaya. */
+  :root,
+  :root[data-gaya="fun"] {
+    color-scheme: light;
+    --nw-mark-edge: #fff;
+    --nw-mark-edge-w: 1px;
+    --shadow-card: 0 0 #0000;
+    --shadow-pop: 0 0 #0000;
+  }
+
   html,
   body {
     background: #fff !important;
     color: #000;
   }
 
+  main *,
+  main *::before,
+  main *::after {
+    box-shadow: none !important;
+    text-shadow: none !important;
+  }
+
+  main section {
+    background: #fff !important;
+    border: 0.2mm solid #666 !important;
+  }
+
+  /* Warna seri, legenda, dan isi kartu angka tetap tercetak walau "grafik latar" dimatikan. */
+  .recharts-surface,
+  .recharts-surface *,
+  .nw-print-keep *,
+  .nw-print-table th {
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+
+  .recharts-rectangle,
+  .recharts-sector {
+    stroke: #fff !important;
+    stroke-width: 1px !important;
+  }
+
+  .recharts-text,
+  .recharts-text tspan {
+    fill: #000 !important;
+  }
+
+  /* Kartu angka terbaca tanpa warna latar. */
+  .nw-print-keep [class*="bg-accent-soft"],
+  .nw-print-keep [class*="bg-success-soft"],
+  .nw-print-keep [class*="bg-warning-soft"],
+  .nw-print-keep [class*="bg-danger-soft"],
+  .nw-print-keep [class*="bg-info-soft"] {
+    border: 0.2mm solid #666;
+  }
+
   /* Kerangka aplikasi, tombol, filter, dan kredit tidak ikut tercetak. */
   .no-print,
-  aside,
-  nav,
-  header.no-print,
+  .nw-chart-controls,
   [data-brand-footer],
   .nw-screen-only {
     display: none !important;

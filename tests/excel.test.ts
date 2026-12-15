@@ -133,6 +133,68 @@ describe("buildWorkbook", () => {
   });
 });
 
+describe("perbaikan tinjauan", () => {
+  it("sel lebih dari 32.767 karakter dipotong", async () => {
+    const ws = await read(await buildWorkbook({ ...base, rows: [{ nama: "x".repeat(40_000) }] }));
+    const v = String(ws.getRow(headerRowOf(ws) + 1).getCell(2).value);
+    expect(v.length).toBe(32_001);
+    expect(v.endsWith("…")).toBe(true);
+  });
+
+  it("filter aktif dan periode ditulis di baris kepala", async () => {
+    const ws = await read(await buildWorkbook({ ...base, activeFilters: ["Kategori: Minuman", "Kasir: Dewi"], rows: [] }));
+    const t = texts(ws);
+    expect(t).toContain("Filter: Kategori: Minuman; Kasir: Dewi");
+    expect(t.some((x) => x.startsWith("Periode: "))).toBe(true);
+  });
+
+  it("tanpa filter aktif, tidak ada baris Filter", async () => {
+    const ws = await read(await buildWorkbook({ ...base, rows: [] }));
+    expect(texts(ws).some((x) => x.startsWith("Filter:"))).toBe(false);
+  });
+
+  it("tanggal berjam diubah ke hari kalender WIB; tanggal saja tetap", async () => {
+    const rows = [
+      { tanggal: "2026-12-03T00:30:00+07:00" },
+      { tanggal: "2026-12-03T23:30:00Z" },
+      { tanggal: "2026-12-03" },
+      { tanggal: new Date("2026-12-03T17:30:00Z") },
+    ];
+    const ws = await read(await buildWorkbook({ ...base, rows }));
+    const s = headerRowOf(ws) + 1;
+    const day = (i: number) => (ws.getRow(s + i).getCell(1).value as Date).toISOString().slice(0, 10);
+    expect([0, 1, 2, 3].map(day)).toEqual(["2026-12-03", "2026-12-04", "2026-12-03", "2026-12-04"]);
+  });
+
+  it("angka asli di kolom teks tetap angka; teks angka polos tidak diberi petik", async () => {
+    const ws = await read(await buildWorkbook({ ...base, rows: [{ nama: -5 }, { nama: "-5" }, { nama: "+62812" }] }));
+    const s = headerRowOf(ws) + 1;
+    expect(ws.getRow(s).getCell(2).value).toBe(-5);
+    expect(ws.getRow(s + 1).getCell(2).value).toBe("-5");
+    expect(ws.getRow(s + 2).getCell(2).value).toBe("'+62812");
+  });
+
+  it("nama sheet History diganti (nama terpakai Excel)", () => {
+    expect(safeSheetName("History").toLowerCase()).not.toBe("history");
+    expect(safeSheetName("history").toLowerCase()).not.toBe("history");
+  });
+
+  it("NaN dan Infinity dikosongkan dan dihitung", async () => {
+    let bad = 0;
+    const ws = await read(
+      await buildWorkbook({
+        ...base,
+        onInvalid: (n) => (bad = n),
+        rows: [{ qty: NaN, total: Infinity }, { qty: 1, total: 2 }],
+      }),
+    );
+    const r = ws.getRow(headerRowOf(ws) + 1);
+    expect(r.getCell(3).value).toBeNull();
+    expect(r.getCell(4).value).toBeNull();
+    expect(bad).toBe(2);
+  });
+});
+
 describe("helper", () => {
   it("neutralizeCell", () => {
     expect(neutralizeCell("=A1")).toBe("'=A1");

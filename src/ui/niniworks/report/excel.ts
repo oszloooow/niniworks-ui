@@ -37,8 +37,22 @@ export interface WorkbookInput {
   period: { from: string; to: string };
   columns: ExportColumn[];
   rows: Record<string, unknown>[];
+  /** Ringkasan filter aktif; ditulis sebagai baris "Filter:" di kepala sheet. */
+  activeFilters?: string[];
+  /** Dipanggil dengan jumlah sel angka yang tidak sah (NaN/Infinity) yang dikosongkan. */
+  onInvalid?: (count: number) => void;
   /** Waktu pembuatan; bawaan sekarang. */
   generatedAt?: Date;
+}
+
+/** Batas Excel 32.767 karakter per sel; dipotong lebih awal supaya aman. */
+export const MAX_CELL_CHARS = 32_000;
+const PLAIN_NUMBER = /^-?\d+(\.\d+)?$/;
+
+/** Potong, lalu netralkan. Angka polos tidak diberi petik. */
+function cleanText(text: string): string {
+  const cut = text.length > MAX_CELL_CHARS ? `${text.slice(0, MAX_CELL_CHARS)}…` : text;
+  return PLAIN_NUMBER.test(cut) ? cut : neutralizeCell(cut);
 }
 
 const DANGEROUS_START = /^[=+\-@\t\r]/;
@@ -57,6 +71,8 @@ export function safeSheetName(name: string): string {
     .replace(/^'+|'+$/g, "")
     .slice(0, 31)
     .trim();
+  // "History" dicadangkan Excel.
+  if (cleaned.toLowerCase() === "history") return "Laporan History";
   return cleaned || "Laporan";
 }
 
@@ -72,14 +88,16 @@ export function exportFileName(title: string, period: { from: string; to: string
   return `Laporan${slug ? `-${slug}` : ""}_${date(period.from)}_sd_${date(period.to)}.xlsx`;
 }
 
+/** Tanggal saja tetap; yang berjam diubah ke hari kalender WIB (UTC+7). Hasil: tengah malam UTC hari itu. */
 function toDate(v: unknown): Date | null {
-  if (v instanceof Date) return Number.isNaN(v.getTime()) ? null : v;
-  if (typeof v === "string" || typeof v === "number") {
-    // "2026-12-03" dibaca sebagai tanggal (UTC), bukan jam lokal.
-    const d = new Date(v);
+  if (typeof v === "string" && /^\d{4}-\d{2}-\d{2}$/.test(v)) {
+    const d = new Date(`${v}T00:00:00Z`);
     return Number.isNaN(d.getTime()) ? null : d;
   }
-  return null;
+  const d = v instanceof Date ? v : typeof v === "string" || typeof v === "number" ? new Date(v) : null;
+  if (!d || Number.isNaN(d.getTime())) return null;
+  const w = new Date(d.getTime() + 7 * 3600_000);
+  return new Date(Date.UTC(w.getUTCFullYear(), w.getUTCMonth(), w.getUTCDate()));
 }
 
 function toNumber(v: unknown): number | null {
@@ -114,32 +132,35 @@ export async function buildWorkbook(input: WorkbookInput): Promise<ArrayBuffer> 
 
   const { default: ExcelJS } = await import("exceljs");
   const wb = new ExcelJS.Workbook();
-  wb.creator = neutralizeCell(business);
+  wb.creator = cleanText(business);
   wb.created = input.generatedAt ?? new Date();
   const ws = wb.addWorksheet(safeSheetName(title));
 
+  const filters = (input.activeFilters ?? []).filter(Boolean);
   const meta = [
     business,
     title,
     periodLabel(period),
+    ...(filters.length ? [`Filter: ${filters.join("; ")}`] : []),
     `Dibuat: ${formatTanggalWaktu(input.generatedAt ?? new Date())} WIB`,
   ];
   meta.forEach((line, i) => {
     const c = ws.getCell(i + 1, 1);
-    c.value = neutralizeCell(line);
+    c.value = cleanText(line);
     if (i < 2) c.font = { bold: true, size: i === 0 ? 14 : 12 };
   });
 
   const headerRow = ws.getRow(meta.length + 2);
   columns.forEach((col, i) => {
     const c = headerRow.getCell(i + 1);
-    c.value = neutralizeCell(col.header);
+    c.value = cleanText(col.header);
     c.font = { bold: true };
     c.fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FFF3EBDD" } };
     c.alignment = { horizontal: col.kind === "money" || col.kind === "number" ? "right" : "left" };
   });
   ws.views = [{ state: "frozen", ySplit: headerRow.number }];
 
+  let invalid = 0;
   const widths = columns.map((c) => Math.max(10, Math.min(40, c.header.length + 2)));
   rows.forEach((row, ri) => {
     const r = ws.getRow(headerRow.number + 1 + ri);
@@ -147,6 +168,14 @@ export async function buildWorkbook(input: WorkbookInput): Promise<ArrayBuffer> 
       const raw = row[col.key];
       const cell = r.getCell(ci + 1);
       if (raw === null || raw === undefined || raw === "") return;
+      if (typeof raw === "number" && !Number.isFinite(raw)) {
+        invalid++;
+        return;
+      }
+      if (col.kind === "text" && typeof raw === "number") {
+        cell.value = raw;
+        return;
+      }
       if (col.kind === "money" || col.kind === "number") {
         const n = toNumber(raw);
         if (n !== null) {
@@ -164,11 +193,12 @@ export async function buildWorkbook(input: WorkbookInput): Promise<ArrayBuffer> 
           return;
         }
       }
-      const text = neutralizeCell(String(raw));
+      const text = cleanText(String(raw));
       cell.value = text;
       widths[ci] = Math.max(widths[ci], Math.min(40, text.length + 2));
     });
   });
+  if (invalid > 0) input.onInvalid?.(invalid);
   ws.columns = widths.map((width) => ({ width }));
 
   const out = await wb.xlsx.writeBuffer();

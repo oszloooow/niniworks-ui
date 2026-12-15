@@ -3,7 +3,7 @@ import { expect, test } from "@playwright/test";
 // Semua rute demo (setiap page.tsx di src/app). Tambahkan rute baru di sini.
 const ROUTES = [
   "/", "/403/", "/buat-password/", "/dashboard/", "/data/", "/form/", "/galat/", "/login/",
-  "/lupa-password/", "/pengaturan/", "/pengguna/", "/perilaku/", "/perilaku/inline/",
+  "/laporan/", "/lupa-password/", "/pengaturan/", "/pengguna/", "/perilaku/", "/perilaku/inline/",
   "/perilaku/kiosk/", "/perilaku/tanpa-tautan/", "/profil/", "/register/", "/riwayat/", "/tokens/",
 ];
 

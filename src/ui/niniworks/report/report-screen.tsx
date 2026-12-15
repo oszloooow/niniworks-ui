@@ -1,7 +1,7 @@
 "use client";
 
 import "./print.css";
-import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Download, Printer } from "lucide-react";
 import { Button } from "../button";
 import { StatCard } from "../card";
@@ -88,10 +88,13 @@ export function ReportScreen<T extends Record<string, unknown>>({
 }: ReportScreenProps<T>) {
   const { toast } = useToast();
   const [exporting, setExporting] = useState(false);
-  // Waktu dibuat diisi di browser (bukan saat build statis) dan diperbarui tepat sebelum cetak.
-  const [generatedAt, setGeneratedAt] = useState<Date | null>(null);
+  // Waktu dibuat ditulis langsung ke teks (bukan lewat state) di browser, dan diperbarui tepat
+  // sebelum cetak, supaya ikut masuk ke tangkapan cetak.
+  const stampRef = useRef<HTMLSpanElement>(null);
   useEffect(() => {
-    const stamp = () => setGeneratedAt(new Date());
+    const stamp = () => {
+      if (stampRef.current) stampRef.current.textContent = `${formatTanggalWaktu(new Date())} WIB`;
+    };
     stamp();
     window.addEventListener("beforeprint", stamp);
     return () => window.removeEventListener("beforeprint", stamp);
@@ -118,7 +121,17 @@ export function ReportScreen<T extends Record<string, unknown>>({
     try {
       const { buildWorkbook, ExportTooLargeError } = await import("./excel");
       try {
-        const buf = await buildWorkbook({ title, business, period: range, columns, rows, generatedAt: new Date() });
+        let invalid = 0;
+        const buf = await buildWorkbook({
+          title,
+          business,
+          period: range,
+          columns,
+          rows,
+          activeFilters,
+          generatedAt: new Date(),
+          onInvalid: (n) => (invalid = n),
+        });
         const url = URL.createObjectURL(
           new Blob([buf], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" }),
         );
@@ -129,7 +142,15 @@ export function ReportScreen<T extends Record<string, unknown>>({
         a.click();
         a.remove();
         setTimeout(() => URL.revokeObjectURL(url), 10_000);
-        toast({ title: "Export selesai", description: `${rows.length.toLocaleString("id-ID")} baris diexport.`, tone: "success" });
+        toast(
+          invalid > 0
+            ? {
+                title: "Export selesai, ada sel dikosongkan",
+                description: `${invalid.toLocaleString("id-ID")} sel berisi angka tidak sah dan dikosongkan. Periksa datanya.`,
+                tone: "warning",
+              }
+            : { title: "Export selesai", description: `${rows.length.toLocaleString("id-ID")} baris diexport.`, tone: "success" },
+        );
       } catch (e) {
         if (e instanceof ExportTooLargeError) toast({ title: "Data terlalu banyak", description: e.message, tone: "warning" });
         else throw e;
@@ -139,7 +160,7 @@ export function ReportScreen<T extends Record<string, unknown>>({
     } finally {
       setExporting(false);
     }
-  }, [title, business, range, columns, rows, toast]);
+  }, [title, business, range, columns, rows, activeFilters, toast]);
 
   const blocked = loading || error !== null;
   const periodLabel = PERIODS.find((p) => p.value === period)?.label ?? "";
@@ -152,7 +173,9 @@ export function ReportScreen<T extends Record<string, unknown>>({
         <h1 className="text-xl font-bold">{title}</h1>
         <p className="text-sm">Periode: {rangeText(range)}</p>
         {activeFilters.length > 0 && <p className="text-sm">Filter: {activeFilters.join("; ")}</p>}
-        <p className="text-xs">Dibuat: {generatedAt ? `${formatTanggalWaktu(generatedAt)} WIB` : ""}</p>
+        <p className="text-xs">
+          Dibuat: <span ref={stampRef} suppressHydrationWarning />
+        </p>
       </div>
 
       <header className="nw-screen-only flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">

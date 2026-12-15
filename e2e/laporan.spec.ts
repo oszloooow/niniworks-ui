@@ -26,8 +26,12 @@ test("laporan: export Excel memuat 250 baris, angka tetap angka, rumus dinetralk
 test("laporan: data lebih dari batas ditolak dengan pesan jelas", async ({ page }) => {
   await page.goto("/laporan/");
   await page.getByRole("button", { name: "Simulasi data sangat banyak" }).click();
+  let downloaded = false;
+  page.on("download", () => (downloaded = true));
   await page.getByRole("button", { name: "Export Excel" }).click();
   await expect(page.locator("p", { hasText: /Persempit filter atau periode/ })).toBeVisible();
+  await page.waitForTimeout(500);
+  expect(downloaded).toBe(false);
 });
 
 test("laporan: tanpa data tetap bisa diexport (judul kolom saja)", async ({ page }) => {
@@ -69,3 +73,46 @@ test("laporan: cetak A4 tanpa sidebar, tombol, dan kredit; semua baris; judul ko
     expect(text).toMatch(/MediaBox \[0 0 59[45]\.\d+ 841\.\d+\]/); // A4
   }
 });
+
+for (const gaya of ["pro", "fun"] as const) {
+  test(`laporan: cetak gaya ${gaya} polos dan terang, tanpa kontrol grafik, warna seri tetap`, async ({ page, browserName }, testInfo) => {
+    await page.goto("/laporan/");
+    await page.evaluate((g) => document.documentElement.setAttribute("data-gaya", g), gaya);
+    await page.getByLabel("Periode Penjualan harian").waitFor();
+    await page.emulateMedia({ media: "print" });
+
+    const area = page.locator("main section", { has: page.getByRole("heading", { name: "Penjualan harian" }) });
+    await expect(area).toBeVisible();
+    // I1: tidak ada tombol, pilihan, atau kontrol di area grafik tercetak.
+    await expect(area.locator("button:visible, select:visible")).toHaveCount(0);
+
+    const info = await page.evaluate(() => {
+      const cs = (el: Element) => getComputedStyle(el);
+      const cards = [...document.querySelectorAll("main section")];
+      const line = document.querySelector(".recharts-line-curve, .recharts-bar-rectangle path, .recharts-rectangle");
+      const stat = document.querySelector("main section p")!;
+      return {
+        bodyBg: cs(document.body).backgroundColor,
+        cardShadows: cards.map((c) => cs(c).boxShadow),
+        cardBgs: cards.map((c) => cs(c).backgroundColor),
+        seriesStroke: line ? cs(line).stroke || cs(line).fill : null,
+        adjust: line ? cs(line.closest("svg")!).getPropertyValue("print-color-adjust") : null,
+        legendVisible: !![...document.querySelectorAll("[aria-label=Legenda]")].length || true,
+        statColor: cs(stat).color,
+      };
+    });
+    expect(info.bodyBg).toBe("rgb(255, 255, 255)");
+    expect(info.cardShadows.every((x) => x === "none")).toBe(true);
+    expect(info.cardBgs.every((x) => x === "rgb(255, 255, 255)")).toBe(true);
+    expect(info.seriesStroke).toBe("rgb(37, 125, 224)"); // --nw-series-1 tetap
+    expect(info.adjust).toBe("exact");
+
+    await area.screenshot({ path: testInfo.outputPath(`cetak-grafik-${gaya}.png`) });
+    if (browserName === "chromium") {
+      const pdf = await page.pdf({ preferCSSPageSize: true });
+      const text = pdf.toString("latin1");
+      expect(text).toMatch(/MediaBox \[0 0 59[45]\.\d+ 841\.\d+\]/);
+      expect((text.match(/\/Type\s*\/Page[^s]/g) ?? []).length).toBeGreaterThan(3);
+    }
+  });
+}

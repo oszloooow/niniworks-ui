@@ -197,8 +197,9 @@ export function ChartCard({
     onPeriodChange?.(p);
   }
 
+  // Kontrol tidak ikut tercetak (print:hidden); judul dan isi grafik tetap.
   const controls = (
-    <>
+    <div className="nw-chart-controls contents print:hidden">
       <PeriodPicker value={period} onChange={choosePeriod} label={`Periode ${title}`} />
       {model.allowed.length > 1 && (
         <select
@@ -237,7 +238,7 @@ export function ChartCard({
           </button>
         ))}
       </div>
-    </>
+    </div>
   );
 
   let body;
