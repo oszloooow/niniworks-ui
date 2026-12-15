@@ -109,7 +109,7 @@ describe("registry", () => {
       if (item.name === "niniworks-all") continue;
       const owned = new Set((closure(item.name)).flatMap((i) => i.files.map((f) => f.path)));
       for (const f of item.files) {
-        if (!/\.(ts|tsx)$/.test(f.path) || f.path.includes("/brand/") && f.path.endsWith("-route.ts")) continue;
+        if (!/\.(ts|tsx)$/.test(f.path)) continue;
         for (const spec of importsOf(f.path)) {
           let target: string | null = null;
           if (spec.startsWith(".")) target = join(dirname(f.path), spec);
@@ -136,12 +136,11 @@ describe("registry", () => {
     }
   });
 
-  it("auth-server dan email tidak menarik item tampilan", () => {
-    for (const name of ["auth-server", "email"]) {
-      const names = closure(name).map((i) => i.name);
-      for (const ui of ["pages", "chart", "report", "app-shell", "data-table", "feedback"])
-        expect(names, `${name} menarik ${ui}`).not.toContain(ui);
-    }
+  it("closure auth-server dan email persis seperti yang diputuskan", () => {
+    // auth-server ikut memasang kit dasar karena memakai tipe dan aturan dari `auth` (yang butuh base + form-kit).
+    // Tidak boleh ada item tampilan lain (pages, chart, report, app-shell, data-table, feedback).
+    expect(closure("auth-server").map((i) => i.name).sort()).toEqual(["auth", "auth-server", "email", "form-kit", "niniworks-base"]);
+    expect(closure("email").map((i) => i.name)).toEqual(["email"]);
   });
 
   it("tidak ada berkas ganda antar item (selain niniworks-all)", () => {

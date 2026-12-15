@@ -468,7 +468,7 @@
       "name": "auth-server",
       "type": "registry:block",
       "title": "Niniworks Auth Server",
-      "description": "Server auth untuk aplikasi nyata: Better Auth (username + OTP email), pembatas percobaan, alur login, register, lupa password, link undangan/reset, dan skema Drizzle PostgreSQL. Hanya server; tidak dipakai situs demo. WAJIB dipasangi batas per IP di Nginx/Cloudflare; pembatas bawaan hanya di memori.",
+      "description": "Server auth untuk aplikasi nyata: Better Auth (username + OTP email), pembatas percobaan, alur login, register, lupa password, link undangan/reset, dan skema Drizzle PostgreSQL. Hanya server; tidak dipakai situs demo. Ikut memasang item auth beserta kit dasar (niniworks-base dan form-kit) karena berbagi tipe AuthClient, aturan password, dan permissions.ts; tidak menarik halaman, grafik, atau laporan. WAJIB dipasangi batas per IP di Nginx/Cloudflare; pembatas bawaan hanya di memori.",
       "dependencies": [
         "better-auth",
         "drizzle-orm",

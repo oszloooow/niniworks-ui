@@ -389,7 +389,7 @@ export type Flows = ReturnType<typeof createFlows>;
 
 /**
  * TIDAK memeriksa siapa pelakunya atau apakah peran boleh diberikan. Server action aplikasi
- * WAJIB memanggil `assertCanAssignRole` (pages/permissions.ts) lebih dulu; lihat actions.template.ts.
+ * WAJIB memanggil `assertCanAssignRole` (auth/permissions.ts) lebih dulu; lihat actions.template.ts.
  */
 export async function createAccount(
   auth: NiniAuth,
@@ -435,7 +435,7 @@ export async function createAccount(
 
 /**
  * TIDAK memeriksa pelaku. Untuk menonaktifkan, server action aplikasi WAJIB memanggil
- * `assertCanDeactivate` (pages/permissions.ts) dengan daftar pengguna dari database lebih dulu.
+ * `assertCanDeactivate` (auth/permissions.ts) dengan daftar pengguna dari database lebih dulu.
  */
 export async function setActive(auth: NiniAuth, userId: string, active: boolean): Promise<void> {
   const rt = auth.nini;
