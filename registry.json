@@ -150,6 +150,18 @@
         { "path": "src/ui/niniworks/auth/change-password-form.tsx", "type": "registry:file", "target": "src/ui/niniworks/auth/change-password-form.tsx" },
         { "path": "src/ui/niniworks/index.ts", "type": "registry:file", "target": "src/ui/niniworks/index.ts" }
       ]
+    },
+    {
+      "name": "email",
+      "type": "registry:block",
+      "title": "Niniworks Email",
+      "description": "Template email Bahasa Indonesia (undangan, OTP, password berubah, akun, notifikasi) dan pengirim SMTP.",
+      "dependencies": ["nodemailer"],
+      "devDependencies": ["@types/nodemailer"],
+      "files": [
+        { "path": "src/ui/niniworks/email/templates.ts", "type": "registry:file", "target": "src/ui/niniworks/email/templates.ts" },
+        { "path": "src/ui/niniworks/email/send.ts", "type": "registry:file", "target": "src/ui/niniworks/email/send.ts" }
+      ]
     }
   ]
 }
