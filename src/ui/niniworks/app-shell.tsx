@@ -93,12 +93,12 @@ export function AppShell({
       <aside
         aria-label="Navigasi utama"
         className={cn(
-          "no-print hidden shrink-0 flex-col border-r border-line bg-surface transition-[width] duration-200 md:sticky md:top-0 md:flex md:h-dvh",
+          "no-print hidden shrink-0 flex-col border-r-[1.5px] border-line-strong bg-canvas transition-[width] duration-200 md:sticky md:top-0 md:flex md:h-dvh",
           collapsed ? "md:w-[76px]" : "md:w-[76px] lg:w-[264px]",
         )}
       >
         {/* Header Brand */}
-        <div className="flex h-16 items-center justify-between gap-2 border-b border-line px-3.5">
+        <div className="flex h-16 items-center justify-between gap-2 border-b-[1.5px] border-line-strong px-3.5">
           <Link
             href="/"
             className="flex min-w-0 items-center gap-2.5 overflow-hidden"
@@ -133,7 +133,7 @@ export function AppShell({
             onClick={toggleCollapse}
             aria-label={collapsed ? "Perlebar sidebar" : "Ciutkan sidebar"}
             title={collapsed ? "Perlebar sidebar" : "Ciutkan sidebar"}
-            className="hidden h-11 w-11 shrink-0 items-center justify-center rounded-control text-ink-subtle hover:bg-canvas hover:text-ink lg:inline-flex"
+            className="hidden h-11 w-11 shrink-0 items-center justify-center rounded-control text-ink-subtle hover:bg-soft hover:text-ink lg:inline-flex"
           >
             {collapsed ? (
               <ChevronRight className="h-4 w-4" />
@@ -148,7 +148,7 @@ export function AppShell({
             onClick={() => setTabletMenuOpen(true)}
             aria-label="Buka menu lengkap"
             title="Buka menu lengkap"
-            className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-control text-ink-subtle hover:bg-canvas hover:text-ink lg:hidden"
+            className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-control text-ink-subtle hover:bg-soft hover:text-ink lg:hidden"
           >
             <PanelLeft className="h-4 w-4" />
           </button>
@@ -165,13 +165,11 @@ export function AppShell({
                 title={item.label}
                 aria-current={active ? "page" : undefined}
                 className={cn(
-                  "flex min-h-11 items-center gap-3 rounded-control px-3 text-sm font-semibold transition-colors",
+                  "nw-menu flex min-h-11 items-center gap-3 px-3 text-sm font-semibold transition-colors",
                   collapsed
                     ? "justify-center"
-                    : "justify-center lg:justify-start",
-                  active
-                    ? "bg-accent-soft text-accent-strong"
-                    : "text-ink-muted hover:bg-canvas hover:text-ink",
+                    : "nw-menu-lg-wide justify-center lg:justify-start lg:pr-6",
+                  !active && "text-ink-muted hover:bg-soft hover:text-ink",
                 )}
               >
                 <span className="shrink-0 [&>svg]:h-5 [&>svg]:w-5">
@@ -191,7 +189,7 @@ export function AppShell({
         </nav>
 
         {/* Bawah Sidebar: User + Watermark Niniworks */}
-        <div className="border-t border-line p-2.5">
+        <div className="border-t-[1.5px] border-line-strong p-2.5">
           {userBadge && (
             <div
               className={cn(
@@ -210,7 +208,7 @@ export function AppShell({
       {/* Kolom Utama */}
       <div className="flex min-h-dvh min-w-0 flex-1 flex-col">
         {/* Top Bar Ringkas (HP & kanan atas desktop) */}
-        <header className="no-print sticky top-0 z-20 flex h-14 items-center justify-between gap-3 border-b border-line bg-surface/90 px-4 backdrop-blur md:h-16 md:px-6">
+        <header className="no-print sticky top-0 z-20 flex h-14 items-center justify-between gap-3 border-b-[1.5px] border-line-strong bg-canvas/90 px-4 backdrop-blur md:h-16 md:px-6">
           <div className="flex min-w-0 items-center gap-2.5 md:hidden">
             <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-control bg-accent-soft">
               <img
@@ -236,7 +234,7 @@ export function AppShell({
       {/* Bottom Bar HP (<768px) */}
       <nav
         aria-label="Navigasi bawah"
-        className="no-print fixed inset-x-0 bottom-0 z-30 border-t border-line bg-surface/95 pb-[env(safe-area-inset-bottom)] backdrop-blur md:hidden"
+        className="no-print fixed inset-x-0 bottom-0 z-30 border-t-[1.5px] border-line-strong bg-canvas/95 pb-[env(safe-area-inset-bottom)] backdrop-blur md:hidden"
       >
         <div className="mx-auto grid max-w-lg grid-cols-5 items-stretch">
           {bottomItems.map((item) => {
@@ -247,8 +245,8 @@ export function AppShell({
                 href={item.href}
                 aria-current={active ? "page" : undefined}
                 className={cn(
-                  "flex min-h-14 flex-col items-center justify-center gap-1 px-1 text-[11px] font-semibold transition-colors",
-                  active ? "text-accent-strong" : "text-ink-subtle",
+                  "nw-menu mb-1 mt-0.5 flex min-h-[52px] flex-col items-center justify-center gap-1 px-1 text-[11px] font-bold transition-colors",
+                  !active && "text-ink-subtle",
                 )}
               >
                 <span className="[&>svg]:h-5 [&>svg]:w-5">{item.icon}</span>
@@ -261,7 +259,7 @@ export function AppShell({
               type="button"
               onClick={() => setMoreOpen(true)}
               className={cn(
-                "flex min-h-14 flex-col items-center justify-center gap-1 px-1 text-[11px] font-semibold text-ink-subtle",
+                "mb-1 mt-0.5 flex min-h-[52px] flex-col items-center justify-center gap-1 border-2 border-transparent px-1 text-[11px] font-bold text-ink-subtle",
                 moreOpen && "text-accent-strong",
               )}
             >
@@ -287,11 +285,10 @@ export function AppShell({
                 key={item.key}
                 href={item.href}
                 onClick={() => setMoreOpen(false)}
+                aria-current={active ? "page" : undefined}
                 className={cn(
-                  "flex min-h-12 items-center gap-3 rounded-control px-3.5 text-sm font-semibold",
-                  active
-                    ? "bg-accent-soft text-accent-strong"
-                    : "text-ink hover:bg-canvas",
+                  "nw-menu nw-menu-wide flex min-h-12 items-center gap-3 px-3.5 text-sm font-semibold",
+                  !active && "text-ink hover:bg-soft",
                 )}
               >
                 <span className="shrink-0 [&>svg]:h-5 [&>svg]:w-5">
@@ -321,11 +318,10 @@ export function AppShell({
                 key={item.key}
                 href={item.href}
                 onClick={() => setTabletMenuOpen(false)}
+                aria-current={active ? "page" : undefined}
                 className={cn(
-                  "flex min-h-11 items-center gap-3 rounded-control px-3.5 text-sm font-semibold",
-                  active
-                    ? "bg-accent-soft text-accent-strong"
-                    : "text-ink hover:bg-canvas",
+                  "nw-menu nw-menu-wide flex min-h-11 items-center gap-3 px-3.5 text-sm font-semibold",
+                  !active && "text-ink hover:bg-soft",
                 )}
               >
                 <span className="shrink-0 [&>svg]:h-5 [&>svg]:w-5">

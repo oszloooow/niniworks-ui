@@ -1,5 +1,6 @@
 export { cn, type ClassValue } from "./cn";
 export { jakarta } from "./fonts";
+export { readGaya, type Gaya } from "./gaya";
 export {
   formatRupiah,
   formatAngka,

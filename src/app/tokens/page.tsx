@@ -27,7 +27,7 @@ export default function TokensPage() {
     <DemoShell>
       <PageHeader
         title="Token & Komponen"
-        description="Kumpulan elemen dasar Niniworks: kontras tinggi pada tombol, radius lembut 16–24px, target sentuh minimal 44px."
+        description="Kumpulan elemen dasar Niniworks: kontras tinggi pada tombol, garis tegas bersudut 4px, target sentuh minimal 44px."
       />
 
       <div className="space-y-6">
@@ -53,7 +53,7 @@ export default function TokensPage() {
             <Badge tone="warning" dot>Menunggu</Badge>
             <Badge tone="danger" dot>Jatuh Tempo</Badge>
             <Badge tone="info" dot>Diproses</Badge>
-            <Badge tone="neutral">Arsip</Badge>
+            <Badge tone="neutral" dot={false}>Arsip</Badge>
           </div>
         </Card>
 

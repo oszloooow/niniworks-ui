@@ -45,7 +45,7 @@ export default function HomePage() {
     <DemoShell>
       <PageHeader
         title="Beranda Operasional"
-        description="Contoh tampilan ringkasan harian memakai bahasa visual Niniworks: Plus Jakarta Sans, lembut & lega, tanpa scroll horizontal di HP, tablet, maupun desktop."
+        description="Contoh tampilan ringkasan harian memakai bahasa visual Niniworks: Plus Jakarta Sans, garis tinta di atas kertas, tanpa scroll horizontal di HP, tablet, maupun desktop."
         actions={
           <>
             <Link href="/form" className={buttonClass("primary")}>
@@ -96,7 +96,7 @@ export default function HomePage() {
           <CardHeader
             title="Pasang ke App Baru (1 Perintah)"
             description="Komponen disalin langsung ke folder proyek app, sehingga klien beli putus 100% mandiri tanpa ketergantungan paket privat."
-            actions={<Badge tone="accent">Registry v0.1.0</Badge>}
+            actions={<Badge tone="accent" dot={false}>Registry v0.1.0</Badge>}
           />
           <div className="flex flex-col gap-3 rounded-control border border-line bg-canvas p-3.5 sm:flex-row sm:items-center sm:justify-between">
             <code
@@ -116,11 +116,11 @@ export default function HomePage() {
             </Button>
           </div>
           <div className="mt-4 flex flex-wrap gap-2 text-xs text-ink-muted">
-            <Badge tone="neutral">niniworks-base</Badge>
-            <Badge tone="neutral">app-shell</Badge>
-            <Badge tone="neutral">data-table</Badge>
-            <Badge tone="neutral">form-kit</Badge>
-            <Badge tone="neutral">feedback</Badge>
+            <Badge tone="neutral" dot={false}>niniworks-base</Badge>
+            <Badge tone="neutral" dot={false}>app-shell</Badge>
+            <Badge tone="neutral" dot={false}>data-table</Badge>
+            <Badge tone="neutral" dot={false}>form-kit</Badge>
+            <Badge tone="neutral" dot={false}>feedback</Badge>
           </div>
         </Card>
 

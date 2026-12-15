@@ -61,7 +61,10 @@ export function DemoShell({ children }: { children: ReactNode }) {
   function applyAccent(hex: string) {
     setAccent(hex);
     if (typeof document !== "undefined") {
-      document.documentElement.style.setProperty("--nw-accent", hex);
+      // Aksen bawaan = tanpa override, supaya tombol kembali persis #c2410c.
+      const root = document.documentElement.style;
+      if (hex === ACCENTS[0].hex) root.removeProperty("--nw-accent");
+      else root.setProperty("--nw-accent", hex);
     }
   }
 

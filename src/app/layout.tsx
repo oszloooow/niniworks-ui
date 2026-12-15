@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { jakarta } from "@/ui/niniworks/fonts";
+import { readGaya } from "@/ui/niniworks/gaya";
 import { ToastProvider } from "@/ui/niniworks/toast";
 import "./globals.css";
 
@@ -37,7 +38,7 @@ export default function RootLayout({
   children,
 }: Readonly<{ children: React.ReactNode }>) {
   return (
-    <html lang="id" className={`${jakarta.variable} h-full antialiased`}>
+    <html lang="id" data-gaya={readGaya(null)} className={`${jakarta.variable} h-full antialiased`}>
       <body className="min-h-full font-sans">
         <ToastProvider>{children}</ToastProvider>
       </body>

@@ -210,7 +210,7 @@ export function DataTable<T>({
 
       {/* Keadaan Kosong */}
       {processed.total === 0 ? (
-        <div className="rounded-card border border-line bg-surface shadow-card">
+        <div className="rounded-card border-[1.5px] border-line-strong bg-surface">
           <EmptyState
             icon={<SearchX />}
             title={query ? "Data tidak ditemukan" : emptyTitle}
@@ -228,7 +228,7 @@ export function DataTable<T>({
             {processed.rows.map((row) => (
               <article
                 key={rowKey(row)}
-                className="min-w-0 rounded-card border border-line bg-surface p-4 shadow-card"
+                className="min-w-0 rounded-card border-[1.5px] border-line-strong bg-surface p-4"
               >
                 <div className="space-y-2">
                   {primaryCols.map((col, idx) => col.key === "aksi" ? (
@@ -290,7 +290,7 @@ export function DataTable<T>({
           </div>
 
           {/* Tampilan tabel (wadah >=672px); scroll hanya cadangan kalau data ekstrem */}
-          <div className="hidden overflow-x-auto rounded-card border border-line bg-surface shadow-card @2xl:block">
+          <div className="hidden overflow-x-auto rounded-card border-[1.5px] border-line-strong bg-surface @2xl:block">
             <table className="w-full table-auto border-collapse">
               <thead>
                 <tr className="border-b border-line bg-canvas/70">

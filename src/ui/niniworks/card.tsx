@@ -13,7 +13,7 @@ export function Card({
   return (
     <section
       className={cn(
-        "min-w-0 rounded-card border border-line bg-surface shadow-card",
+        "min-w-0 rounded-card border-[1.5px] border-line-strong bg-canvas",
         padded && "p-4 sm:p-6",
         className,
       )}

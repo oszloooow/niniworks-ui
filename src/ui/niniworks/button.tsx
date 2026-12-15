@@ -6,16 +6,17 @@ export type ButtonVariant = "primary" | "secondary" | "soft" | "ghost" | "danger
 export type ButtonSize = "sm" | "md" | "lg";
 
 const base =
-  "inline-flex select-none items-center justify-center gap-2 whitespace-nowrap rounded-control text-center font-semibold leading-tight [&>svg]:shrink-0 transition-colors disabled:pointer-events-none disabled:opacity-50";
+  "inline-flex select-none items-center justify-center gap-2 whitespace-nowrap rounded-control text-center font-bold leading-tight [&>svg]:shrink-0 transition-colors disabled:pointer-events-none disabled:opacity-50";
 
 const variants: Record<ButtonVariant, string> = {
+  // Bayangan geser hanya di gaya fun (lihat .nw-btn-primary di tokens.css).
   primary:
-    "bg-accent-strong text-on-accent shadow-sm hover:bg-accent-strong-hover",
+    "nw-btn-primary border-[1.5px] border-line-strong bg-accent-strong text-on-accent hover:bg-accent-strong-hover",
   secondary:
-    "border border-line-strong bg-surface text-ink hover:bg-canvas",
+    "border-[1.5px] border-line-strong bg-surface text-ink hover:bg-soft",
   soft: "bg-accent-soft text-accent-strong hover:bg-accent-line",
-  ghost: "text-ink-muted hover:bg-canvas hover:text-ink",
-  danger: "bg-danger text-white shadow-sm hover:bg-danger/90",
+  ghost: "text-ink-muted hover:bg-soft hover:text-ink",
+  danger: "border-[1.5px] border-line-strong bg-danger text-white hover:bg-danger/90",
 };
 
 // Satu tinggi (44px) di semua layar. Label satu baris: wadahnya yang turun baris, bukan teksnya.
