@@ -387,10 +387,14 @@ export type Flows = ReturnType<typeof createFlows>;
 
 // ---- administrasi akun (dipanggil dari kode admin aplikasi, bukan dari layar auth) -------------
 
+/**
+ * TIDAK memeriksa siapa pelakunya atau apakah peran boleh diberikan. Server action aplikasi
+ * WAJIB memanggil `assertCanAssignRole` (pages/permissions.ts) lebih dulu; lihat actions.template.ts.
+ */
 export async function createAccount(
   auth: NiniAuth,
   data: { name: string; username?: string; email?: string; role: string },
-): Promise<{ userId: string; inviteUrl: string }> {
+): Promise<{ userId: string; inviteUrl: string; emailSent?: boolean }> {
   const rt = auth.nini;
   const name = typeof data.name === "string" ? data.name.trim() : "";
   if (!name || name.length > 100) throw new Error("Nama wajib diisi.");
@@ -419,14 +423,20 @@ export async function createAccount(
   } as never, { method: "email-password" });
   const { url } = await createPasswordLink(auth, user.id);
   rt.emit({ type: "account_created", userId: user.id });
+  let emailSent: boolean | undefined;
   if (realEmail) {
     // Gagal kirim tidak membatalkan akun; admin bisa mengirim ulang atau membagikan link.
     const sent = await rt.send("invite", realEmail, { name, url });
+    emailSent = sent.sent;
     if (!sent.sent) rt.emit({ type: "email_failed", userId: user.id });
   }
-  return { userId: user.id, inviteUrl: url };
+  return { userId: user.id, inviteUrl: url, emailSent };
 }
 
+/**
+ * TIDAK memeriksa pelaku. Untuk menonaktifkan, server action aplikasi WAJIB memanggil
+ * `assertCanDeactivate` (pages/permissions.ts) dengan daftar pengguna dari database lebih dulu.
+ */
 export async function setActive(auth: NiniAuth, userId: string, active: boolean): Promise<void> {
   const rt = auth.nini;
   const c = await auth.$context;

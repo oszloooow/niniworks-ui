@@ -49,10 +49,15 @@
  *
  * Server action adalah endpoint publik: semua argumen dicek ulang di `createFlows`.
  * Peran dan izin tetap dicek di server pada setiap aksi aplikasi, bukan hanya di layar.
+ *
+ * `createAccount` dan `setActive` di flows.ts TIDAK memeriksa siapa pelakunya. Jangan pernah
+ * mengekspornya langsung sebagai server action: pakai pembungkus `inviteUser` dan
+ * `setAccountActive` di bawah, yang mengambil pelaku dari sesi (bukan dari kiriman klien).
  */
 import { headers } from "next/headers";
 import type { AuthResult } from "@/ui/niniworks/auth/client";
-import { createFlows } from "@/ui/niniworks/auth/server/flows";
+import { createAccount, createFlows, setActive } from "@/ui/niniworks/auth/server/flows";
+import { assertCanAssignRole, assertCanDeactivate, type ManagedUser } from "@/ui/niniworks/pages/permissions";
 import { auth } from "@/lib/auth";
 
 const flows = createFlows(auth);
@@ -91,4 +96,39 @@ export async function setPasswordByToken(token: string, password: string): Promi
 
 export async function changePassword(current: string, next: string): Promise<AuthResult> {
   return flows.changePassword(current, next, await headers());
+}
+
+// ---- administrasi akun: pelaku dari sesi, aturan dari permissions.ts ---------------------------
+
+/** Peringkat peran aplikasi, terendah ke tertinggi. Sesuaikan; peran "admin" harus yang tertinggi. */
+const ROLE_RANK = ["kasir", "admin"] as const;
+
+async function actingAdmin() {
+  const session = await auth.api.getSession({ headers: await headers() });
+  const user = session?.user as { id: string; role?: string; active?: boolean } | undefined;
+  if (!user || user.active === false) throw new Error("Sesi berakhir. Masuk lagi.");
+  return { id: user.id, role: user.role ?? "" };
+}
+
+async function allUsers(): Promise<ManagedUser[]> {
+  const c = await auth.$context;
+  const rows = (await c.adapter.findMany({ model: "user" })) as { id: string; role?: string; active?: boolean }[];
+  return rows.map((u) => ({ id: u.id, role: u.role ?? "", active: u.active !== false }));
+}
+
+/** Undang pengguna baru. Hanya admin aktif, dan hanya untuk peran setara atau di bawah perannya. */
+export async function inviteUser(data: { name: string; email?: string; username?: string; role: string }) {
+  const actor = await actingAdmin();
+  if (actor.role !== "admin") throw new Error("Hanya admin aktif yang bisa mengundang pengguna.");
+  assertCanAssignRole(ROLE_RANK, actor.role, data.role);
+  const { inviteUrl } = await createAccount(auth, data);
+  return { inviteUrl };
+}
+
+/** Aktifkan atau nonaktifkan akun. Menonaktifkan: tidak untuk diri sendiri dan admin aktif terakhir. */
+export async function setAccountActive(userId: string, active: boolean): Promise<void> {
+  const actor = await actingAdmin();
+  if (actor.role !== "admin") throw new Error("Hanya admin aktif yang bisa mengubah status akun.");
+  if (!active) assertCanDeactivate(await allUsers(), actor.id, userId);
+  await setActive(auth, userId, active);
 }

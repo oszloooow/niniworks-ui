@@ -9,13 +9,17 @@ export function EmptyState({
   description,
   action,
   className,
+  headingLevel = 3,
 }: {
   icon?: ReactNode;
   title: string;
   description?: string;
   action?: ReactNode;
   className?: string;
+  /** Tingkat judul: 3 untuk bagian dari halaman, 1 untuk layar penuh (403, 404, error). */
+  headingLevel?: 1 | 2 | 3;
 }) {
+  const Heading = `h${headingLevel}` as "h1" | "h2" | "h3";
   return (
     <div
       className={cn(
@@ -28,7 +32,7 @@ export function EmptyState({
           {icon}
         </div>
       )}
-      <h3 className="text-base font-bold text-ink">{title}</h3>
+      <Heading className="text-base font-bold text-ink">{title}</Heading>
       {description && (
         <p className="mt-1 max-w-sm text-sm text-ink-muted">{description}</p>
       )}

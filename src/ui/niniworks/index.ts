@@ -93,7 +93,17 @@ export { ForgotPasswordScreen } from "./auth/forgot-password-screen";
 export { SetPasswordScreen } from "./auth/set-password-screen";
 export { ChangePasswordForm } from "./auth/change-password-form";
 export { DataTable, type ColumnDef, type TableDensity } from "./data-table";
-export { can, canDeactivate, type ManagedUser } from "./pages/permissions";
+export {
+  can,
+  canDeactivate,
+  assertCanDeactivate,
+  canAssignRole,
+  assertCanAssignRole,
+  assignableRoles,
+  isLastActiveAdmin,
+  type ManagedUser,
+  type RoleRank,
+} from "./pages/permissions";
 export { UsersScreen, type UserRow, type RoleOption } from "./pages/users-screen";
 export { ProfileScreen } from "./pages/profile-screen";
 export { SettingsScreen, type BusinessSettings } from "./pages/settings-screen";

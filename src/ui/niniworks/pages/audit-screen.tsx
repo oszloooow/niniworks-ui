@@ -39,7 +39,10 @@ const COLUMNS: ColumnDef<AuditEntry>[] = [
   },
 ];
 
-/** Riwayat aktivitas, hanya baca. Catatannya ditulis server; layar ini tidak mengubahnya. */
+/**
+ * Riwayat aktivitas, hanya baca. Catatannya ditulis server; layar ini tidak mengubahnya.
+ * Isi catatan (aksi, data) TIDAK BOLEH memuat password, token, atau kode OTP, dalam bentuk apa pun.
+ */
 export function AuditScreen({
   entries,
   loading,
@@ -65,6 +68,7 @@ export function AuditScreen({
         error={error}
         onRetry={onRetry}
         urlState
+        caption="Riwayat aktivitas"
       />
     </>
   );

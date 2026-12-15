@@ -79,6 +79,7 @@ export function DataTable<T>({
   urlState = false,
   urlKey,
   filters,
+  caption,
 }: {
   rows: T[];
   columns: ColumnDef<T>[];
@@ -102,6 +103,8 @@ export function DataTable<T>({
   urlKey?: string;
   /** Filter milik halaman; ikut ditulis ke alamat bila `urlState`. */
   filters?: Record<string, string>;
+  /** Nama tabel untuk pembaca layar (tidak tampak). */
+  caption?: string;
 }) {
   const [query, setQuery] = useState("");
   const [sort, setSort] = useState<{ key: string | null; dir: SortDir }>({
@@ -414,6 +417,7 @@ export function DataTable<T>({
           {/* Tampilan tabel (wadah >=672px); scroll hanya cadangan kalau data ekstrem */}
           <div className="hidden overflow-x-auto rounded-card border-[1.5px] border-line-strong bg-canvas @2xl:block">
             <table className="w-full table-auto border-collapse">
+            {caption && <caption className="sr-only">{caption}</caption>}
               <thead>
                 <tr className="border-b border-line bg-canvas/70">
                   {columns.map((col) => {

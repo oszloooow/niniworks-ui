@@ -11,7 +11,7 @@ import { Input, Select } from "../form";
 import { FormOverlay } from "../form-overlay";
 import { Modal } from "../overlay";
 import { useToast } from "../toast";
-import { canDeactivate, type ManagedUser } from "./permissions";
+import { assignableRoles, canDeactivate, isLastActiveAdmin, type ManagedUser, type RoleRank } from "./permissions";
 
 export interface UserRow extends ManagedUser {
   name: string;
@@ -24,14 +24,23 @@ export interface RoleOption {
 }
 
 /**
- * Pengguna dan peran. `canManage` hanya menyembunyikan tombol; server wajib memeriksa
- * izin dan aturan yang sama (`canDeactivate`) pada setiap aksi: lihat createAccount dan
- * setActive di auth/server/flows.ts.
+ * Pengguna dan peran.
+ *
+ * `canManage` dan daftar peran yang tampil hanya menyembunyikan pilihan di layar. Server action
+ * aplikasi WAJIB memeriksa ulang dengan `assertCanAssignRole` dan `assertCanDeactivate`
+ * (permissions.ts) memakai data dari database dan sesi. `createAccount` dan `setActive` di
+ * auth/server/flows.ts sendiri tidak memeriksa pelaku; lihat pembungkus di actions.template.ts.
+ *
+ * Catatan: demo ini hanya menetapkan peran saat mengundang. Mengubah peran pengguna yang sudah
+ * ada belum ada layarnya; bila ditambahkan, wajib lewat `assertCanAssignRole` juga, dan tidak
+ * boleh menurunkan admin aktif terakhir.
  */
 export function UsersScreen({
   users,
   roles,
   actorId,
+  actorRole,
+  roleRank,
   canManage,
   loading,
   error,
@@ -42,28 +51,35 @@ export function UsersScreen({
   users: UserRow[];
   roles: RoleOption[];
   actorId: string;
+  actorRole: string;
+  /** Peringkat peran, terendah ke tertinggi. Pilihan peran dibatasi sampai peran `actorRole`. */
+  roleRank: RoleRank;
   canManage: boolean;
   loading?: boolean;
   error?: string | null;
   onRetry?: () => void;
-  /** Mengembalikan link undangan bila perlu dibagikan manual (mis. email gagal terkirim). */
-  onInvite: (data: { name: string; email: string; role: string }) => Promise<{ inviteUrl?: string } | void>;
+  /** `inviteUrl` ditampilkan untuk disalin; `emailSent: true` bila email undangan terkirim. */
+  onInvite: (data: { name: string; email: string; role: string }) => Promise<{ inviteUrl?: string; emailSent?: boolean } | void>;
   onSetActive: (id: string, active: boolean) => Promise<void>;
 }) {
   const { toast } = useToast();
   const [inviting, setInviting] = useState(false);
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
-  const [role, setRole] = useState(roles[0]?.value ?? "");
+  const [role, setRole] = useState("");
   const [fieldError, setFieldError] = useState<{ name?: string; email?: string }>({});
   const [link, setLink] = useState<string | null>(null);
   const [target, setTarget] = useState<UserRow | null>(null);
   const roleLabel = useMemo(() => Object.fromEntries(roles.map((r) => [r.value, r.label])), [roles]);
+  const allowed = useMemo(() => {
+    const ok = new Set(assignableRoles(roleRank, actorRole));
+    return roles.filter((r) => ok.has(r.value));
+  }, [roles, roleRank, actorRole]);
 
   function openInvite() {
     setName("");
     setEmail("");
-    setRole(roles[0]?.value ?? "");
+    setRole(allowed[0]?.value ?? "");
     setFieldError({});
     setInviting(true);
   }
@@ -75,8 +91,13 @@ export function UsersScreen({
     };
     setFieldError(found);
     if (found.name || found.email) throw new Error("Lengkapi isian yang ditandai.");
+    if (!allowed.some((r) => r.value === role)) throw new Error("Pilih peran yang tersedia.");
     const result = await onInvite({ name: name.trim(), email: email.trim(), role });
-    toast({ title: "Undangan terkirim", description: `Link atur password dikirim ke ${email.trim()}.` });
+    // "Terkirim" hanya bila server memastikan email keluar; selain itu undangannya baru dibuat.
+    toast({
+      title: "Undangan dibuat",
+      description: result && result.emailSent === true ? `Link atur password dikirim ke ${email.trim()}.` : undefined,
+    });
     if (result && result.inviteUrl) setLink(result.inviteUrl);
   }
 
@@ -99,29 +120,37 @@ export function UsersScreen({
             priority: 1 as const,
             sortable: false,
             searchable: false,
-            cell: (r: UserRow) =>
-              r.active ? (
-                canDeactivate(users, actorId, r.id) && (
+            cell: (r: UserRow) => {
+              if (!r.active) {
+                return (
+                  <Button
+                    variant="secondary"
+                    aria-label={`Aktifkan ${r.name}`}
+                    onClick={async () => {
+                      try {
+                        await onSetActive(r.id, true);
+                        toast({ title: "Akun diaktifkan", description: r.name });
+                      } catch (e) {
+                        toast({ title: "Gagal mengaktifkan akun", description: e instanceof Error ? e.message : undefined, tone: "danger" });
+                      }
+                    }}
+                  >
+                    Aktifkan
+                  </Button>
+                );
+              }
+              if (canDeactivate(users, actorId, r.id)) {
+                return (
                   <Button variant="secondary" aria-label={`Nonaktifkan ${r.name}`} onClick={() => setTarget(r)}>
                     Nonaktifkan
                   </Button>
-                )
-              ) : (
-                <Button
-                  variant="secondary"
-                  aria-label={`Aktifkan ${r.name}`}
-                  onClick={async () => {
-                    try {
-                      await onSetActive(r.id, true);
-                      toast({ title: "Akun diaktifkan", description: r.name });
-                    } catch (e) {
-                      toast({ title: "Gagal mengaktifkan akun", description: e instanceof Error ? e.message : undefined, tone: "danger" });
-                    }
-                  }}
-                >
-                  Aktifkan
-                </Button>
-              ),
+                );
+              }
+              const last = isLastActiveAdmin(users, r.id);
+              const note =
+                r.id === actorId ? (last ? "Akun Anda (admin aktif terakhir)" : "Akun Anda") : last ? "Admin aktif terakhir" : null;
+              return note && <span className="text-sm text-ink-muted">{note}</span>;
+            },
           },
         ]
       : []),
@@ -151,6 +180,7 @@ export function UsersScreen({
         error={error}
         onRetry={onRetry}
         urlState
+        caption="Daftar pengguna"
       />
 
       <FormOverlay
@@ -172,7 +202,7 @@ export function UsersScreen({
           error={fieldError.email}
         />
         <Select label="Peran" value={role} onChange={(e) => setRole(e.target.value)}>
-          {roles.map((r) => (
+          {allowed.map((r) => (
             <option key={r.value} value={r.value}>
               {r.label}
             </option>
@@ -197,7 +227,22 @@ export function UsersScreen({
         open={link !== null}
         onClose={() => setLink(null)}
         title="Link undangan"
-        footer={<Button onClick={() => setLink(null)}>Selesai</Button>}
+        footer={
+          <>
+            <Button
+              variant="secondary"
+              onClick={() => {
+                navigator.clipboard?.writeText(link ?? "").then(
+                  () => toast({ title: "Link disalin", tone: "info" }),
+                  () => toast({ title: "Gagal menyalin. Salin manual dari kotak link.", tone: "danger" }),
+                );
+              }}
+            >
+              Salin link
+            </Button>
+            <Button onClick={() => setLink(null)}>Selesai</Button>
+          </>
+        }
       >
         <p className="text-sm text-ink-muted">Bagikan link ini kalau email belum sampai. Berlaku 24 jam dan hanya sekali pakai.</p>
         <p className="mt-2 break-all rounded-control border border-line bg-soft p-3 text-sm">{link}</p>

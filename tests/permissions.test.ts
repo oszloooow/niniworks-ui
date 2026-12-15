@@ -1,5 +1,15 @@
 import { describe, expect, it } from "vitest";
-import { can, canDeactivate, type ManagedUser } from "../src/ui/niniworks/pages/permissions";
+import {
+  assertCanAssignRole,
+  assertCanDeactivate,
+  assignableRoles,
+  can,
+  canAssignRole,
+  canDeactivate,
+  deactivateBlock,
+  isLastActiveAdmin,
+  type ManagedUser,
+} from "../src/ui/niniworks/pages/permissions";
 
 const roles = {
   owner: ["*"],
@@ -56,5 +66,52 @@ describe("canDeactivate", () => {
   });
   it("akun yang sudah nonaktif tidak perlu dinonaktifkan lagi", () => {
     expect(canDeactivate([...users, u("d", "kasir", false)], "a", "d")).toBe(false);
+  });
+});
+
+describe("assertCanDeactivate", () => {
+  const users = [u("a", "admin"), u("b", "admin"), u("c", "kasir")];
+  it("lolos bila diizinkan", () => {
+    expect(() => assertCanDeactivate(users, "a", "c")).not.toThrow();
+  });
+  it("melempar pesan Indonesia yang aman untuk tiap penolakan", () => {
+    expect(() => assertCanDeactivate(users, "a", "a")).toThrow("Anda tidak bisa menonaktifkan akun sendiri.");
+    expect(() => assertCanDeactivate([u("a", "admin"), u("c", "kasir")], "c", "a")).toThrow("Hanya admin aktif yang bisa menonaktifkan akun.");
+    expect(() => assertCanDeactivate([u("a", "admin"), u("c", "kasir")], "a", "zzz")).toThrow("Akun tidak ditemukan.");
+    expect(() => assertCanDeactivate([u("a", "admin"), u("b", "admin", false)], "a", "b")).toThrow("Akun ini sudah nonaktif.");
+  });
+  it("admin aktif terakhir dilindungi dan alasannya bisa dibaca layar", () => {
+    const solo = [u("a", "admin"), u("c", "kasir")];
+    expect(deactivateBlock(solo, "c", "a")).toBe("actor");
+    expect(isLastActiveAdmin(solo, "a")).toBe(true);
+    expect(isLastActiveAdmin(users, "a")).toBe(false);
+    expect(isLastActiveAdmin(solo, "c")).toBe(false);
+    expect(deactivateBlock([u("a", "admin"), u("b", "admin")], "a", "a")).toBe("self");
+    expect(deactivateBlock([u("a", "admin"), u("b", "admin", false)], "b", "a")).toBe("actor");
+    expect(deactivateBlock(users, "a", "b")).toBeNull();
+  });
+});
+
+describe("peringkat peran", () => {
+  const rank = ["kasir", "manajer", "admin"]; // terendah ke tertinggi
+  it("hanya boleh memberi peran setara atau di bawah peran sendiri", () => {
+    expect(canAssignRole(rank, "manajer", "kasir")).toBe(true);
+    expect(canAssignRole(rank, "manajer", "manajer")).toBe(true);
+    expect(canAssignRole(rank, "manajer", "admin")).toBe(false);
+    expect(canAssignRole(rank, "admin", "admin")).toBe(true);
+  });
+  it("peran tidak dikenal ditolak di kedua sisi", () => {
+    expect(canAssignRole(rank, "hantu", "kasir")).toBe(false);
+    expect(canAssignRole(rank, "admin", "hantu")).toBe(false);
+    expect(canAssignRole(rank, "admin", "toString")).toBe(false);
+  });
+  it("assignableRoles menyaring daftar peran", () => {
+    expect(assignableRoles(rank, "manajer")).toEqual(["kasir", "manajer"]);
+    expect(assignableRoles(rank, "hantu")).toEqual([]);
+  });
+  it("assertCanAssignRole melempar pesan aman", () => {
+    expect(() => assertCanAssignRole(rank, "admin", "kasir")).not.toThrow();
+    expect(() => assertCanAssignRole(rank, "manajer", "admin")).toThrow("Anda tidak bisa memberi peran yang lebih tinggi dari peran Anda.");
+    expect(() => assertCanAssignRole(rank, "manajer", "hantu")).toThrow("Peran tidak dikenal.");
   });
 });

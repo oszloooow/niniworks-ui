@@ -358,7 +358,8 @@ describe("link password", () => {
 
   it("akun tanpa email memakai alamat internal yang tidak pernah dikirimi", async () => {
     const s = setup();
-    const { userId, inviteUrl } = await createAccount(s.auth, { name: "Sari", username: "sari", role: "kasir" });
+    const { userId, inviteUrl, emailSent } = await createAccount(s.auth, { name: "Sari", username: "sari", role: "kasir" });
+    expect(emailSent).toBeUndefined();
     expect(userId).toBeTruthy();
     expect(inviteUrl).toContain("/buat-password#token=");
     const user = (await s.auth.$context).internalAdapter.findUserById(userId);
@@ -369,7 +370,8 @@ describe("link password", () => {
   it("undangan dikirim ke email nyata; gagal kirim tidak membatalkan akun", async () => {
     const s = setup();
     s.state.sent = false;
-    const { userId } = await createAccount(s.auth, { name: "Budi", email: "Budi@Toko.ID", role: "admin" });
+    const { userId, emailSent } = await createAccount(s.auth, { name: "Budi", email: "Budi@Toko.ID", role: "admin" });
+    expect(emailSent).toBe(false);
     expect(userId).toBeTruthy();
     expect(s.mailsTo("budi@toko.id", "Undangan akun Toko")).toHaveLength(1);
     expect(s.events.some((e) => e.type === "email_failed")).toBe(true);

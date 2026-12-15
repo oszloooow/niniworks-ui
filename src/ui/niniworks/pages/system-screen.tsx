@@ -10,9 +10,11 @@ function Page({
   title,
   description,
   children,
+  reference,
 }: {
   icon: ReactNode;
   code: string;
+  reference?: string;
   title: string;
   description: string;
   children: ReactNode;
@@ -22,10 +24,12 @@ function Page({
       <EmptyState
         icon={icon}
         title={title}
+        headingLevel={1}
         description={description}
         action={
           <div className="flex flex-col items-center gap-3">
             <p className="text-xs font-semibold uppercase tracking-wide text-ink-subtle">Kode {code}</p>
+            {reference && <p className="text-xs text-ink-subtle">Kode rujukan: <span className="font-mono">{reference}</span></p>}
             <div className="flex flex-col gap-2 sm:flex-row">{children}</div>
           </div>
         }
@@ -67,11 +71,21 @@ export function NotFoundScreen({ homeHref = "/" }: { homeHref?: string }) {
 }
 
 /** Error tak terduga. `onRetry` biasanya `reset` dari error.tsx. Jangan tampilkan detail teknis ke pengguna. */
-export function ErrorScreen({ onRetry, homeHref = "/" }: { onRetry?: () => void; homeHref?: string }) {
+export function ErrorScreen({
+  onRetry,
+  homeHref = "/",
+  digest,
+}: {
+  onRetry?: () => void;
+  homeHref?: string;
+  /** `error.digest` dari Next.js, untuk dicocokkan dengan log server. Jangan pernah tampilkan `error.message`. */
+  digest?: string;
+}) {
   return (
     <Page
       icon={<TriangleAlert />}
       code="500"
+      reference={digest}
       title="Terjadi kesalahan"
       description="Halaman ini gagal dimuat. Data Anda aman. Coba lagi, atau kembali ke beranda kalau masih gagal."
     >
