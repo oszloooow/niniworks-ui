@@ -4,6 +4,7 @@ import { useState, type ReactNode } from "react";
 import {
   BarChart3,
   FileSpreadsheet,
+  FileText,
   LayoutDashboard,
   LogIn,
   Palette,
@@ -56,6 +57,13 @@ const NAV_ITEMS: NavItem[] = [
     label: "Dashboard",
     href: "/dashboard",
     icon: <BarChart3 />,
+  },
+  {
+    key: "laporan",
+    group: "Operasional",
+    label: "Laporan",
+    href: "/laporan",
+    icon: <FileText />,
   },
   {
     key: "tokens",

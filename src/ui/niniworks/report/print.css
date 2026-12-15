@@ -1,0 +1,85 @@
+/* Cetak laporan: A4, tanpa sidebar, topbar, tombol, dan kredit Niniworks. */
+.nw-print-only {
+  display: none;
+}
+
+@media print {
+  @page {
+    size: A4 portrait;
+    margin: 12mm;
+  }
+
+  html,
+  body {
+    background: #fff !important;
+    color: #000;
+  }
+
+  /* Kerangka aplikasi, tombol, filter, dan kredit tidak ikut tercetak. */
+  .no-print,
+  aside,
+  nav,
+  header.no-print,
+  [data-brand-footer],
+  .nw-screen-only {
+    display: none !important;
+  }
+
+  .nw-print-only {
+    display: block;
+  }
+
+  table.nw-print-only {
+    display: table;
+  }
+
+  .nw-print-header {
+    margin-bottom: 6mm;
+    padding-bottom: 3mm;
+    border-bottom: 0.4mm solid #000;
+  }
+
+  .nw-print-table {
+    width: 100%;
+    table-layout: auto;
+    border-collapse: collapse;
+    font-size: 9.5pt;
+  }
+
+  .nw-print-table th,
+  .nw-print-table td {
+    border: 0.2mm solid #888;
+    padding: 1.2mm 2mm;
+    overflow-wrap: anywhere;
+    vertical-align: top;
+  }
+
+  .nw-print-table th {
+    background: #eee;
+    text-align: left;
+  }
+
+  .nw-print-table .nw-num {
+    text-align: right;
+    white-space: nowrap;
+  }
+
+  /* Judul kolom diulang di tiap halaman; baris tidak terbelah. */
+  .nw-print-table thead {
+    display: table-header-group;
+  }
+
+  .nw-print-table tfoot {
+    display: table-footer-group;
+  }
+
+  .nw-print-table tr {
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+
+  .nw-print-keep {
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+}

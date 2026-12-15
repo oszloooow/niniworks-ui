@@ -1,7 +1,7 @@
 import { expect, test } from "@playwright/test";
 import { expectCleanLayout, VIEWPORTS } from "./checks";
 
-const PAGES = ["/", "/data/", "/form/", "/login/", "/register/", "/lupa-password/", "/buat-password/", "/tokens/", "/pengguna/", "/profil/", "/pengaturan/", "/riwayat/", "/dashboard/", "/403/", "/galat/"];
+const PAGES = ["/", "/data/", "/form/", "/login/", "/register/", "/lupa-password/", "/buat-password/", "/tokens/", "/pengguna/", "/profil/", "/pengaturan/", "/riwayat/", "/dashboard/", "/laporan/", "/403/", "/galat/"];
 
 for (const path of PAGES) {
   test(`layout ${path} di semua ukuran`, async ({ page }) => {
