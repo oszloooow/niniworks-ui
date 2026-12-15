@@ -58,7 +58,7 @@ import { headers } from "next/headers";
 import type { AuthResult } from "@/ui/niniworks/auth/client";
 import { createAccount, createFlows, setActive } from "@/ui/niniworks/auth/server/flows";
 import { createAdminActions } from "@/ui/niniworks/auth/server/admin-actions";
-import type { ManagedUser } from "@/ui/niniworks/pages/permissions";
+import type { ManagedUser } from "@/ui/niniworks/auth/permissions";
 import { auth } from "@/lib/nini-auth";
 
 const flows = createFlows(auth);

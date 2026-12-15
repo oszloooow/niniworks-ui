@@ -8,13 +8,15 @@ import {
   cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync,
 } from "node:fs";
 import { tmpdir } from "node:os";
-import { dirname, join, resolve } from "node:path";
+import { dirname, join, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 import { chromium } from "playwright-core";
 
 const repo = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const REMOTE = "https://template.niniworks.com/r/";
 const failures = [];
+let cleanup = () => {};
+for (const sig of ["SIGINT", "SIGTERM"]) process.on(sig, () => { cleanup(); process.exit(130); });
 const check = (ok, msg) => {
   console.log(`${ok ? "OK  " : "FAIL"} ${msg}`);
   if (!ok) failures.push(msg);
@@ -47,6 +49,11 @@ const served = join(work, "registry");
 const appDir = join(work, "app");
 let server;
 let next;
+cleanup = () => {
+  next?.kill();
+  server?.close();
+  if (!process.env.KEEP) rmSync(work, { recursive: true, force: true });
+};
 
 try {
   // 1. Salinan public/r dengan URL registryDependencies menunjuk ke server lokal (hanya salinan).
@@ -54,7 +61,7 @@ try {
   mkdirSync(join(served, "r"), { recursive: true });
   server = createServer((req, res) => {
     const file = join(served, decodeURIComponent(new URL(req.url, "http://x").pathname));
-    if (!file.startsWith(served) || !existsSync(file) || statSync(file).isDirectory()) {
+    if (!file.startsWith(served + sep) || !existsSync(file) || statSync(file).isDirectory()) {
       res.writeHead(404).end();
       return;
     }

@@ -319,6 +319,11 @@
           "path": "src/ui/niniworks/auth/change-password-form.tsx",
           "type": "registry:file",
           "target": "src/ui/niniworks/auth/change-password-form.tsx"
+        },
+        {
+          "path": "src/ui/niniworks/auth/permissions.ts",
+          "type": "registry:file",
+          "target": "src/ui/niniworks/auth/permissions.ts"
         }
       ]
     },
@@ -471,8 +476,7 @@
       ],
       "registryDependencies": [
         "https://template.niniworks.com/r/auth.json",
-        "https://template.niniworks.com/r/email.json",
-        "https://template.niniworks.com/r/pages.json"
+        "https://template.niniworks.com/r/email.json"
       ],
       "files": [
         {
@@ -767,6 +771,11 @@
           "path": "src/ui/niniworks/auth/change-password-form.tsx",
           "type": "registry:file",
           "target": "src/ui/niniworks/auth/change-password-form.tsx"
+        },
+        {
+          "path": "src/ui/niniworks/auth/permissions.ts",
+          "type": "registry:file",
+          "target": "src/ui/niniworks/auth/permissions.ts"
         },
         {
           "path": "src/ui/niniworks/pages/permissions.ts",

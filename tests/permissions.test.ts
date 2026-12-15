@@ -9,7 +9,7 @@ import {
   deactivateBlock,
   isLastActiveAdmin,
   type ManagedUser,
-} from "../src/ui/niniworks/pages/permissions";
+} from "../src/ui/niniworks/auth/permissions";
 
 const roles = {
   owner: ["*"],

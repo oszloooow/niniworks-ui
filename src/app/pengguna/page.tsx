@@ -2,7 +2,7 @@
 
 import { useState, useSyncExternalStore } from "react";
 import { DemoShell } from "@/components/DemoShell";
-import { can } from "@/ui/niniworks/pages/permissions";
+import { can } from "@/ui/niniworks/auth/permissions";
 import { UsersScreen, type UserRow } from "@/ui/niniworks/pages/users-screen";
 
 // Demo: peran dan izin ini contoh. Di aplikasi nyata, server yang menegakkan izin.

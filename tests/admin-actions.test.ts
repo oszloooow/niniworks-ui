@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { createAdminActions } from "../src/ui/niniworks/auth/server/admin-actions";
-import type { ManagedUser } from "../src/ui/niniworks/pages/permissions";
+import type { ManagedUser } from "../src/ui/niniworks/auth/permissions";
 
 const tick = () => new Promise((r) => setTimeout(r, 0));
 

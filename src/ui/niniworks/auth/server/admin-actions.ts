@@ -4,7 +4,7 @@ import {
   assertCanDeactivate,
   type ManagedUser,
   type RoleRank,
-} from "../../pages/permissions";
+} from "../permissions";
 
 export interface AdminActionDeps {
   /** Id pengguna dari sesi. Hanya id; peran dan status dibaca ulang dari database. */

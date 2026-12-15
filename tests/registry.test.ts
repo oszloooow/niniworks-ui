@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
 
 type RegFile = { path: string; target: string; type: string };
 type Item = {
@@ -32,6 +32,14 @@ function closure(name: string, seen = new Set<string>()): Item[] {
 function pkgOf(spec: string) {
   const parts = spec.split("/");
   return spec.startsWith("@") ? parts.slice(0, 2).join("/") : parts[0];
+}
+/** Semua `from "x"`, `import "x"`, `import("x")`, termasuk impor beberapa baris; komentar dibuang dulu. */
+function importsOf(path: string): string[] {
+  if (!/\.(ts|tsx)$/.test(path)) return [];
+  const src = readFileSync(join(root, path), "utf8").replace(/\/\*[\s\S]*?\*\//g, "").replace(/^\s*\/\/.*$/gm, "");
+  const out: string[] = [];
+  for (const m of src.matchAll(/(?:\bfrom\s*|\bimport\s*\(?\s*|\brequire\s*\(\s*)["']([^"']+)["']/g)) out.push(m[1]);
+  return out;
 }
 const PEER = new Set(["react", "react-dom", "next"]);
 
@@ -80,23 +88,69 @@ describe("registry", () => {
       }
   });
 
-  it("dependensi npm mencakup semua impor paket", () => {
+  it("dependensi npm mencakup semua impor paket (tiap item dipasang sendirian)", () => {
     for (const item of registry.items) {
       const declared = new Set(
         (item.name === "niniworks-all" ? registry.items : closure(item.name)).flatMap((i) => [...(i.dependencies ?? []), ...(i.devDependencies ?? [])]),
       );
       for (const f of item.files) {
-        if (!/\.(ts|tsx)$/.test(f.path)) continue;
-        const src = readFileSync(join(root, f.path), "utf8")
-          .split("\n")
-          .filter((l) => /^(import|export) .* from "|^import "/.test(l));
-        for (const line of src) {
-          const m = line.match(/"([^"]+)"/);
-          if (!m || m[1].startsWith(".") || m[1].startsWith("@/") || m[1].startsWith("node:")) continue;
-          const pkg = pkgOf(m[1]);
+        for (const spec of importsOf(f.path)) {
+          if (spec.startsWith(".") || spec.startsWith("@/") || spec.startsWith("node:")) continue;
+          const pkg = pkgOf(spec);
           if (PEER.has(pkg)) continue;
           expect(declared.has(pkg), `${item.name}: ${f.path} memakai ${pkg}`).toBe(true);
         }
+      }
+    }
+  });
+
+  it("impor relatif dan @/ tiap berkas tercakup oleh item itu atau registryDependencies-nya", () => {
+    for (const item of registry.items) {
+      if (item.name === "niniworks-all") continue;
+      const owned = new Set((closure(item.name)).flatMap((i) => i.files.map((f) => f.path)));
+      for (const f of item.files) {
+        if (!/\.(ts|tsx)$/.test(f.path) || f.path.includes("/brand/") && f.path.endsWith("-route.ts")) continue;
+        for (const spec of importsOf(f.path)) {
+          let target: string | null = null;
+          if (spec.startsWith(".")) target = join(dirname(f.path), spec);
+          else if (spec.startsWith("@/ui/niniworks")) target = "src" + spec.slice(1);
+          if (!target) continue;
+          const norm = target.replace(/\\/g, "/");
+          const hit = [".ts", ".tsx", ".css", "/index.ts", ""].map((e) => norm + e).find((c) => owned.has(c));
+          expect(hit, `${item.name}: ${f.path} mengimpor ${spec}, tidak dipasang bersama item ini`).toBeTruthy();
+        }
+      }
+    }
+  });
+
+  it("item klien tidak mengimpor berkas server-only", () => {
+    const SERVER = (p: string) => p.includes("/auth/server/") || p.endsWith("/email/send.ts");
+    for (const item of registry.items) {
+      if (["auth-server", "email", "niniworks-all"].includes(item.name)) continue;
+      expect(closure(item.name).some((i) => ["auth-server"].includes(i.name)), `${item.name} bergantung pada auth-server`).toBe(false);
+      for (const f of item.files)
+        for (const spec of importsOf(f.path)) {
+          const t = spec.startsWith(".") ? join(dirname(f.path), spec) : spec.startsWith("@/") ? "src" + spec.slice(1) : "";
+          expect(t && SERVER(t + ".ts"), `${item.name}: ${f.path} mengimpor ${spec}`).toBeFalsy();
+        }
+    }
+  });
+
+  it("auth-server dan email tidak menarik item tampilan", () => {
+    for (const name of ["auth-server", "email"]) {
+      const names = closure(name).map((i) => i.name);
+      for (const ui of ["pages", "chart", "report", "app-shell", "data-table", "feedback"])
+        expect(names, `${name} menarik ${ui}`).not.toContain(ui);
+    }
+  });
+
+  it("tidak ada berkas ganda antar item (selain niniworks-all)", () => {
+    const seen = new Map<string, string>();
+    for (const item of registry.items) {
+      if (item.name === "niniworks-all") continue;
+      for (const f of item.files) {
+        expect(seen.get(f.target), `${f.target} ada di ${seen.get(f.target)} dan ${item.name}`).toBeUndefined();
+        seen.set(f.target, item.name);
       }
     }
   });
@@ -136,7 +190,7 @@ describe("registry", () => {
       for (const m of readFileSync(join(root, f.path), "utf8").matchAll(/"(\/[\w/-]+\.png)"/g)) refs.add(m[1]);
     expect(refs.size).toBeGreaterThan(0);
     for (const url of refs) {
-      const want = url === "/icon.png" || url === "/apple-icon.png" ? `src/app${url}/route.ts` : `src/app${url}/route.ts`;
+      const want = `src/app${url}/route.ts`;
       expect(targets, url).toContain(want);
     }
   });

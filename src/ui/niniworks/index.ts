@@ -103,7 +103,7 @@ export {
   isLastActiveAdmin,
   type ManagedUser,
   type RoleRank,
-} from "./pages/permissions";
+} from "./auth/permissions";
 export { UsersScreen, type UserRow, type RoleOption } from "./pages/users-screen";
 export { ProfileScreen } from "./pages/profile-screen";
 export { SettingsScreen, type BusinessSettings } from "./pages/settings-screen";

@@ -11,7 +11,7 @@ import { Input, Select } from "../form";
 import { FormOverlay } from "../form-overlay";
 import { Modal } from "../overlay";
 import { useToast } from "../toast";
-import { assignableRoles, canDeactivate, isLastActiveAdmin, type ManagedUser, type RoleRank } from "./permissions";
+import { assignableRoles, canDeactivate, isLastActiveAdmin, type ManagedUser, type RoleRank } from "../auth/permissions";
 
 export interface UserRow extends ManagedUser {
   name: string;
