@@ -14,7 +14,8 @@ const variants: Record<ButtonVariant, string> = {
     "nw-btn-primary border-[1.5px] border-line-strong bg-accent-strong text-on-accent hover:bg-accent-strong-hover",
   secondary:
     "border-[1.5px] border-line-strong bg-surface text-ink hover:bg-soft",
-  soft: "bg-accent-soft text-accent-strong hover:bg-accent-line",
+  // Hover menebalkan latar dan teks bersama, supaya teks tetap >= 4,5:1 (latar accent-line hanya 3,7:1).
+  soft: "bg-accent-soft text-accent-strong hover:bg-accent-tint hover:text-accent-strong-hover",
   ghost: "text-ink-muted hover:bg-soft hover:text-ink",
   danger: "border-[1.5px] border-line-strong bg-danger text-white hover:bg-danger/90",
 };

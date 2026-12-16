@@ -546,10 +546,11 @@ export function DataTable<T>({
                       onClick={() => setPage(p)}
                       aria-current={p === processed.page ? "page" : undefined}
                       className={cn(
-                        "inline-flex h-11 min-w-11 items-center justify-center rounded-control px-2.5 text-xs font-semibold tabular-nums",
+                        "inline-flex h-11 min-w-11 items-center justify-center px-2.5 text-xs font-semibold tabular-nums",
+                        // Halaman aktif bersudut 8px (spec: menu, tab, tombol aktif 8px).
                         p === processed.page
-                          ? "border-[1.5px] border-line-strong bg-accent-strong text-on-accent"
-                          : "border-[1.5px] border-line-strong bg-surface text-ink hover:bg-canvas",
+                          ? "rounded-[8px] border-[1.5px] border-line-strong bg-accent-strong text-on-accent"
+                          : "rounded-control border-[1.5px] border-line-strong bg-surface text-ink hover:bg-canvas",
                       )}
                     >
                       {p}

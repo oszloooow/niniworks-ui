@@ -1,4 +1,5 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
+import { layoutProblems } from "./checks";
 
 /** Nilai dari spec §5 (Visual dan dua gaya). */
 const INK = "rgb(31, 26, 20)";
@@ -187,11 +188,40 @@ test("aksen klien tetap cukup satu variabel", async ({ page }) => {
 });
 
 const borders = (el: Locator) => css(el, ["border-top-width", "border-top-color"]);
-// Chromium melaporkan garis 1,5px sebagai 1px; lebar persisnya dibuktikan di WebKit.
+// Chromium membulatkan garis 1,5px ke bawah jadi 1px saat menggambar (di 1x maupun 2x); lebar
+// gambarnya dibuktikan di WebKit, di Chromium dibuktikan lebar yang ditulis di CSS (lihat inked).
 const inkLine = (browser: string) => ({
   "border-top-width": browser === "webkit" ? "1.5px" : "1px",
   "border-top-color": INK,
 });
+
+/** Lebar garis atas yang ditulis di aturan CSS yang cocok (tanpa reset universal "*"). */
+function authoredBorder(el: Locator) {
+  return el.evaluate((node) => {
+    const found = new Set<string>();
+    const walk = (rules: CSSRuleList) => {
+      for (const rule of Array.from(rules)) {
+        if ("cssRules" in rule && (rule as CSSGroupingRule).cssRules) walk((rule as CSSGroupingRule).cssRules);
+        if (!(rule instanceof CSSStyleRule) || rule.selectorText.includes("*")) continue;
+        const width = rule.style.borderTopWidth;
+        if (!width) continue;
+        try {
+          if (node.matches(rule.selectorText)) found.add(width);
+        } catch {
+          /* selektor yang tidak dikenal browser ini */
+        }
+      }
+    };
+    for (const sheet of Array.from(document.styleSheets)) walk(sheet.cssRules);
+    return [...found];
+  });
+}
+
+/** Garis tinta 1,5px: terukur di WebKit, dan di kedua browser memang ditulis 1,5px di CSS. */
+async function inked(el: Locator, browser: string) {
+  expect(await borders(el)).toEqual(inkLine(browser));
+  expect(await authoredBorder(el)).toEqual(["1.5px"]);
+}
 
 for (const gaya of ["pro", "fun"] as const) {
   test.describe(`dasar bersama, gaya ${gaya}`, () => {
@@ -203,11 +233,11 @@ for (const gaya of ["pro", "fun"] as const) {
       await page.getByRole("button", { name: /Catatan & Pengaturan/ }).click();
       const track = page.getByRole("switch");
       await expect(track).toHaveAttribute("aria-checked", "false");
-      expect(await borders(track)).toEqual(inkLine(browserName));
+      await inked(track, browserName);
       expect(await css(track, ["background-color"])).not.toEqual({ "background-color": INK });
       const knob = track.locator("span");
       expect(await css(knob, ["box-shadow"])).toEqual({ "box-shadow": "none" });
-      expect(await borders(knob)).toEqual(inkLine(browserName));
+      await inked(knob, browserName);
       // Kenop tetap di dalam jalur, mati maupun hidup.
       for (const checked of ["false", "true"]) {
         await expect(track).toHaveAttribute("aria-checked", checked);
@@ -223,7 +253,7 @@ for (const gaya of ["pro", "fun"] as const) {
     test("input, select, dan kontrol tabel bergaris tinta 1,5px", async ({ page, browserName }) => {
       await open(page, "/form/", gaya);
       for (const el of [page.getByRole("textbox").first(), page.getByRole("combobox").first()]) {
-        expect(await borders(el)).toEqual(inkLine(browserName));
+        await inked(el, browserName);
       }
       await open(page, "/data/", gaya);
       for (const el of [
@@ -234,10 +264,50 @@ for (const gaya of ["pro", "fun"] as const) {
         page.getByRole("button", { name: "2", exact: true }),
         page.getByRole("button", { name: "Halaman berikutnya" }),
       ]) {
-        expect(await borders(el)).toEqual(inkLine(browserName));
+        await inked(el, browserName);
       }
       await page.setViewportSize({ width: 390, height: 844 });
-      expect(await borders(page.getByRole("combobox", { name: "Urutkan" }))).toEqual(inkLine(browserName));
+      await inked(page.getByRole("combobox", { name: "Urutkan" }), browserName);
+    });
+
+    test("kotak centang bergaris tinta 1,5px, mati maupun tercentang", async ({ page, browserName }) => {
+      await open(page, "/form/", gaya);
+      await page.getByRole("button", { name: /Catatan & Pengaturan/ }).click();
+      const box = page.getByRole("checkbox", { name: /nota fisik/ });
+      await expect(box).toBeChecked();
+      await inked(box, browserName);
+      expect(await css(box, ["background-color"])).toEqual({ "background-color": BUTTON });
+      await box.click();
+      await expect(box).not.toBeChecked();
+      await inked(box, browserName);
+      expect(await css(box, ["background-color"])).toEqual({ "background-color": WHITE });
+    });
+
+    test("halaman aktif di navigasi tabel bersudut 8px, tombol lain 4px", async ({ page }) => {
+      await open(page, "/data/", gaya);
+      const nav = page.getByRole("navigation", { name: "Navigasi halaman" });
+      const radius = (el: Locator) => css(el, ["border-top-left-radius"]);
+      expect(await radius(nav.locator("[aria-current=page]"))).toEqual({ "border-top-left-radius": "8px" });
+      expect(await radius(nav.getByRole("button", { name: "2", exact: true }))).toEqual({ "border-top-left-radius": "4px" });
+    });
+
+    test("tombol soft tetap terbaca saat disorot (>= 4,5:1)", async ({ page }) => {
+      await open(page, "/tokens/", gaya);
+      const soft = page.getByRole("button", { name: "Tindakan Halus" });
+      expect(await contrast(soft)).toBeGreaterThanOrEqual(4.5);
+      const before = await css(soft, ["background-color"]);
+      await soft.hover();
+      // Hover benar-benar mengubah latar, dan teks tetap terbaca di atasnya.
+      expect(await css(soft, ["background-color"])).not.toEqual(before);
+      expect(await contrast(soft)).toBeGreaterThanOrEqual(4.5);
+    });
+
+    test("semua halaman rapi di 320px", async ({ page }) => {
+      for (const path of ["/", "/data/", "/form/", "/login/", "/register/", "/lupa-password/", "/pengguna/", "/profil/", "/pengaturan/", "/riwayat/", "/dashboard/", "/laporan/"]) {
+        await open(page, path, gaya);
+        await page.setViewportSize({ width: 320, height: 568 });
+        expect(await layoutProblems(page), path).toEqual([]);
+      }
     });
 
     test("wadah memakai kertas yang sama dengan kartu", async ({ page }) => {
