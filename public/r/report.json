@@ -4,8 +4,8 @@
   "title": "Niniworks Laporan, Export Excel, dan Cetak",
   "description": "ReportScreen: periode, filter, angka ringkasan, grafik, tabel rinci, export Excel (exceljs 4.4.0, dimuat hanya saat tombol Export diketuk dan tidak masuk bundel halaman; sekitar 250 KB gzip sebagai potongan terpisah), dan cetak A4 tanpa sidebar, tombol, dan kredit Niniworks. Sel teks diawali = + - @ dinetralkan, angka tetap angka berformat rupiah, batas 10.000 baris.",
   "dependencies": [
-    "lucide-react",
-    "exceljs"
+    "lucide-react@^1.91.0",
+    "exceljs@4.4.0"
   ],
   "registryDependencies": [
     "https://template.niniworks.com/r/niniworks-base.json",

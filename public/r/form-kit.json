@@ -4,7 +4,7 @@
   "title": "Niniworks FormKit",
   "description": "Input, Select, Textarea, MoneyInput Rupiah, SearchInput, Checkbox, Switch, FormGrid, FormSection collapsible, dan sticky FormActions.",
   "dependencies": [
-    "lucide-react"
+    "lucide-react@^1.91.0"
   ],
   "registryDependencies": [
     "https://template.niniworks.com/r/niniworks-base.json"

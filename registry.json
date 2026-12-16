@@ -9,7 +9,7 @@
       "title": "Niniworks Base Design System",
       "description": "Token CSS Tailwind v4 (Plus Jakarta Sans, aksen oranye yang bisa diganti 1 variabel), helper format ID, tombol, badge, kartu, accordion, tabs, dan BrandFooter. Ikut terpasang: src/ui/niniworks/README.md (kontrak pemasangan: baca dulu) serta rute /icon.png, /apple-icon.png, dan /brand/og-image.png untuk ninimetadata(), serta /brand/niniworks-logo*.png untuk BrandFooter dan AppShell.",
       "dependencies": [
-        "lucide-react"
+        "lucide-react@^1.91.0"
       ],
       "files": [
         {
@@ -130,7 +130,7 @@
       "title": "Niniworks AppShell",
       "description": "Sidebar kiri yang bisa di-collapse (desktop & tablet) + bottom bar 4 menu utama + drawer Lainnya di HP.",
       "dependencies": [
-        "lucide-react"
+        "lucide-react@^1.91.0"
       ],
       "registryDependencies": [
         "https://template.niniworks.com/r/niniworks-base.json",
@@ -165,7 +165,7 @@
       "title": "Niniworks DataTable",
       "description": "Tabel responsif tanpa scroll horizontal: otomatis jadi kartu + accordion Detail di HP, lengkap dengan multi-field search, sorting, pagination, dan opsi kepadatan nyaman/rapat.",
       "dependencies": [
-        "lucide-react"
+        "lucide-react@^1.91.0"
       ],
       "registryDependencies": [
         "https://template.niniworks.com/r/niniworks-base.json",
@@ -195,7 +195,7 @@
       "title": "Niniworks FormKit",
       "description": "Input, Select, Textarea, MoneyInput Rupiah, SearchInput, Checkbox, Switch, FormGrid, FormSection collapsible, dan sticky FormActions.",
       "dependencies": [
-        "lucide-react"
+        "lucide-react@^1.91.0"
       ],
       "registryDependencies": [
         "https://template.niniworks.com/r/niniworks-base.json"
@@ -229,7 +229,7 @@
       "title": "Niniworks Modal, Drawer & Toast",
       "description": "Modal responsif (jadi bottom sheet di HP), Drawer geser, dan ToastProvider. Kontrak: pindah halaman sesudah simpan di dalam onClose, bukan onSubmit; Modal/Drawer backCloses default hanya untuk profil kiosk; konsumen wajib memasang data-gaya pada <html> (lihat README.md).",
       "dependencies": [
-        "lucide-react"
+        "lucide-react@^1.91.0"
       ],
       "registryDependencies": [
         "https://template.niniworks.com/r/niniworks-base.json"
@@ -268,7 +268,7 @@
       "title": "Niniworks Auth",
       "description": "Layar masuk, daftar, lupa password (OTP), buat password dari link, dan ganti password. Disambungkan ke server lewat adapter AuthClient. Izin yang disembunyikan di layar bukan keamanan: server wajib mengecek ulang.",
       "dependencies": [
-        "lucide-react"
+        "lucide-react@^1.91.0"
       ],
       "registryDependencies": [
         "https://template.niniworks.com/r/niniworks-base.json",
@@ -333,7 +333,7 @@
       "title": "Halaman Wajib",
       "description": "Pengguna dan peran, profil, pengaturan usaha, riwayat aktivitas, 403, 404, dan error. Hanya tampilan: server wajib menegakkan izin.",
       "dependencies": [
-        "lucide-react"
+        "lucide-react@^1.91.0"
       ],
       "registryDependencies": [
         "https://template.niniworks.com/r/niniworks-base.json",
@@ -381,9 +381,9 @@
       "title": "Niniworks Grafik dan Dashboard",
       "description": "Kartu grafik Recharts (garis, batang, batang mendatar, donat, pie) dengan jenis grafik menurut bentuk data, pilihan jenis dan periode yang diingat per pengguna, tampilan tabel, tooltip, legenda, dan Dashboard kartu angka. Warna seri di tokens.css (--nw-series-*). Dampak bundel: Recharts menambah sekitar 130 KB gzip, hanya pada halaman yang memakai grafik (di demo: /dashboard/).",
       "dependencies": [
-        "lucide-react",
-        "recharts",
-        "react-is"
+        "lucide-react@^1.91.0",
+        "recharts@3.11.3",
+        "react-is@19.3.1"
       ],
       "registryDependencies": [
         "https://template.niniworks.com/r/niniworks-base.json",
@@ -413,8 +413,8 @@
       "title": "Niniworks Laporan, Export Excel, dan Cetak",
       "description": "ReportScreen: periode, filter, angka ringkasan, grafik, tabel rinci, export Excel (exceljs 4.4.0, dimuat hanya saat tombol Export diketuk dan tidak masuk bundel halaman; sekitar 250 KB gzip sebagai potongan terpisah), dan cetak A4 tanpa sidebar, tombol, dan kredit Niniworks. Sel teks diawali = + - @ dinetralkan, angka tetap angka berformat rupiah, batas 10.000 baris.",
       "dependencies": [
-        "lucide-react",
-        "exceljs"
+        "lucide-react@^1.91.0",
+        "exceljs@4.4.0"
       ],
       "registryDependencies": [
         "https://template.niniworks.com/r/niniworks-base.json",
@@ -446,10 +446,10 @@
       "title": "Niniworks Email",
       "description": "Template email Bahasa Indonesia (undangan, OTP, password berubah, akun, notifikasi) dan pengirim SMTP (server-only, jangan diimpor dari komponen klien). Server-only.",
       "dependencies": [
-        "nodemailer"
+        "nodemailer@^10.6.7"
       ],
       "devDependencies": [
-        "@types/nodemailer"
+        "@types/nodemailer@^8.0.2"
       ],
       "files": [
         {
@@ -470,9 +470,11 @@
       "title": "Niniworks Auth Server",
       "description": "Server auth untuk aplikasi nyata: Better Auth (username + OTP email), pembatas percobaan, alur login, register, lupa password, link undangan/reset, dan skema Drizzle PostgreSQL. Hanya server; tidak dipakai situs demo. Ikut memasang item auth beserta kit dasar (niniworks-base dan form-kit) karena berbagi tipe AuthClient, aturan password, dan permissions.ts; tidak menarik halaman, grafik, atau laporan. WAJIB dipasangi batas per IP di Nginx/Cloudflare; pembatas bawaan hanya di memori.",
       "dependencies": [
-        "better-auth",
-        "drizzle-orm",
-        "zod"
+        "better-auth@^1.7.30",
+        "drizzle-orm@^0.45.4",
+        "zod@^4.6.7",
+        "pg@^8.23.1",
+        "server-only@^0.0.1"
       ],
       "registryDependencies": [
         "https://template.niniworks.com/r/auth.json",
@@ -518,7 +520,42 @@
           "path": "src/ui/niniworks/auth/server/actions.template.ts",
           "type": "registry:file",
           "target": "src/ui/niniworks/auth/server/actions.template.ts"
+        },
+        {
+          "path": "src/ui/niniworks/auth/server/db.template.ts",
+          "type": "registry:file",
+          "target": "src/ui/niniworks/auth/server/db.template.ts"
+        },
+        {
+          "path": "src/ui/niniworks/auth/server/auth-core.template.ts",
+          "type": "registry:file",
+          "target": "src/ui/niniworks/auth/server/auth-core.template.ts"
+        },
+        {
+          "path": "src/ui/niniworks/auth/server/nini-auth.template.ts",
+          "type": "registry:file",
+          "target": "src/ui/niniworks/auth/server/nini-auth.template.ts"
+        },
+        {
+          "path": "src/ui/niniworks/auth/server/session.template.ts",
+          "type": "registry:file",
+          "target": "src/ui/niniworks/auth/server/session.template.ts"
+        },
+        {
+          "path": "src/ui/niniworks/auth/server/drizzle.config.template.ts",
+          "type": "registry:file",
+          "target": "src/ui/niniworks/auth/server/drizzle.config.template.ts"
+        },
+        {
+          "path": "src/ui/niniworks/auth/server/seed-admin.template.ts",
+          "type": "registry:file",
+          "target": "src/ui/niniworks/auth/server/seed-admin.template.ts"
         }
+      ],
+      "devDependencies": [
+        "@types/pg@^8.23.1",
+        "drizzle-kit@^0.31.11",
+        "tsx@^4.23.16"
       ]
     },
     {
@@ -527,14 +564,16 @@
       "title": "Niniworks Complete UI Kit",
       "description": "Seluruh kit Niniworks dalam satu perintah: token, komponen, FormKit, Feedback, AppShell, DataTable, Auth, Halaman wajib, Grafik, Laporan, Email, dan Auth Server (Better Auth + Drizzle), beserta README.md kontrak pemasangan. Baca src/ui/niniworks/README.md sesudah pasang: WAJIB batas per IP di Nginx/Cloudflare untuk auth-server, izin di layar bukan keamanan, data-gaya pada <html>, dan berkas server-only jangan diimpor dari komponen klien.",
       "dependencies": [
-        "lucide-react",
-        "recharts",
-        "react-is",
-        "exceljs",
-        "nodemailer",
-        "better-auth",
-        "drizzle-orm",
-        "zod"
+        "lucide-react@^1.91.0",
+        "recharts@3.11.3",
+        "react-is@19.3.1",
+        "exceljs@4.4.0",
+        "nodemailer@^10.6.7",
+        "better-auth@^1.7.30",
+        "drizzle-orm@^0.45.4",
+        "zod@^4.6.7",
+        "pg@^8.23.1",
+        "server-only@^0.0.1"
       ],
       "files": [
         {
@@ -891,10 +930,43 @@
           "path": "src/ui/niniworks/index.ts",
           "type": "registry:file",
           "target": "src/ui/niniworks/index.ts"
+        },
+        {
+          "path": "src/ui/niniworks/auth/server/db.template.ts",
+          "type": "registry:file",
+          "target": "src/ui/niniworks/auth/server/db.template.ts"
+        },
+        {
+          "path": "src/ui/niniworks/auth/server/auth-core.template.ts",
+          "type": "registry:file",
+          "target": "src/ui/niniworks/auth/server/auth-core.template.ts"
+        },
+        {
+          "path": "src/ui/niniworks/auth/server/nini-auth.template.ts",
+          "type": "registry:file",
+          "target": "src/ui/niniworks/auth/server/nini-auth.template.ts"
+        },
+        {
+          "path": "src/ui/niniworks/auth/server/session.template.ts",
+          "type": "registry:file",
+          "target": "src/ui/niniworks/auth/server/session.template.ts"
+        },
+        {
+          "path": "src/ui/niniworks/auth/server/drizzle.config.template.ts",
+          "type": "registry:file",
+          "target": "src/ui/niniworks/auth/server/drizzle.config.template.ts"
+        },
+        {
+          "path": "src/ui/niniworks/auth/server/seed-admin.template.ts",
+          "type": "registry:file",
+          "target": "src/ui/niniworks/auth/server/seed-admin.template.ts"
         }
       ],
       "devDependencies": [
-        "@types/nodemailer"
+        "@types/nodemailer@^8.0.2",
+        "@types/pg@^8.23.1",
+        "drizzle-kit@^0.31.11",
+        "tsx@^4.23.16"
       ]
     }
   ]

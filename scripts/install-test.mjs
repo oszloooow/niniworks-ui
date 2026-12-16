@@ -112,9 +112,14 @@ try {
   log("Cek dependensi");
   const pkg = JSON.parse(readFileSync(join(appDir, "package.json"), "utf8"));
   const have = { ...pkg.dependencies, ...pkg.devDependencies };
-  for (const d of [...all.dependencies, ...(all.devDependencies ?? [])]) check(d in have, `dependensi ${d}${have[d] ? ` ${have[d]}` : ""}`);
-  for (const d of [...all.dependencies, ...(all.devDependencies ?? [])]) {
-    check(existsSync(join(appDir, "node_modules", d, "package.json")), `terpasang di node_modules: ${d}`);
+  // Registry memakai "nama@versi" (dipatok sama dengan package.json repo ini).
+  const nameOf = (d) => (d.lastIndexOf("@") > 0 ? d.slice(0, d.lastIndexOf("@")) : d);
+  for (const spec of [...all.dependencies, ...(all.devDependencies ?? [])]) {
+    const d = nameOf(spec);
+    check(d in have, `dependensi ${spec}${have[d] ? ` (package.json: ${have[d]})` : ""}`);
+    const installed = existsSync(join(appDir, "node_modules", d, "package.json"))
+      ? JSON.parse(readFileSync(join(appDir, "node_modules", d, "package.json"), "utf8")).version : null;
+    check(!!installed, `terpasang di node_modules: ${d}${installed ? ` ${installed}` : ""}`);
   }
 
   // 6. Langkah README: globals.css, layout, exclude contoh, kode konsumen (demo dari repo ini).
@@ -196,6 +201,40 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
       await browser.close();
     }
   }
+
+  // 9. Templat auth-server di aplikasi nyata: salin seperti petunjuk, tsc, lalu jalankan seed lewat tsx
+  //    terhadap port tertutup (tanpa database). Membuktikan modul bisa dimuat di luar Next (tanpa
+  //    server-only, env dari --env-file, tanpa top-level await); yang gagal hanya koneksinya.
+  log("Templat auth-server: salin, tsc, seed lewat tsx");
+  const T = "src/ui/niniworks/auth/server/";
+  for (const [from, to] of [["db", "src/lib/db.ts"], ["auth-core", "src/lib/auth-core.ts"], ["nini-auth", "src/lib/nini-auth.ts"],
+    ["session", "src/lib/session.ts"], ["actions", "src/app/auth-actions.ts"], ["drizzle.config", "drizzle.config.ts"], ["seed-admin", "scripts/seed-admin.ts"]]) {
+    mkdirSync(dirname(join(appDir, to)), { recursive: true });
+    cpSync(join(appDir, `${T}${from}.template.ts`), join(appDir, to));
+  }
+  mkdirSync(join(appDir, "src/app/api/auth/[...all]"), { recursive: true });
+  writeFileSync(join(appDir, "src/app/api/auth/[...all]/route.ts"),
+    `import { toNextJsHandler } from "better-auth/next-js";\nimport { auth } from "@/lib/nini-auth";\nexport const { GET, POST } = toNextJsHandler(auth);\n`);
+  check(await run("npx", ["tsc", "--noEmit"], appDir), "tsc --noEmit lulus dengan templat auth-server tersalin");
+  // Nilai uji saja: rahasia acak sekali pakai, database di port 1 (tertutup), SMTP kosong.
+  writeFileSync(join(appDir, ".env"), [
+    "APP_URL=http://localhost:3000",
+    `BETTER_AUTH_SECRET=${Array.from({ length: 48 }, () => "abcdefghijklmnopqrstuvwxyz0123456789"[Math.floor(Math.random() * 36)]).join("")}`,
+    "DATABASE_URL=postgresql://nini_uji@127.0.0.1:1/nini_uji",
+    "",
+  ].join("\n"));
+  const seed = await new Promise((ok) => {
+    let out = "";
+    const p = spawn("npx", ["tsx", "--env-file=.env", "scripts/seed-admin.ts"], { cwd: appDir, env: { ...process.env, FIRST_ADMIN_EMAIL: "owner@toko.test" } });
+    p.stdout.on("data", (b) => (out += b));
+    p.stderr.on("data", (b) => (out += b));
+    p.on("exit", (code) => ok({ code, out }));
+    p.on("error", (e) => ok({ code: -1, out: String(e) }));
+  });
+  console.log(seed.out.trim());
+  const moduleError = /Cannot find module|ERR_MODULE_NOT_FOUND|server-only|Top-level await|ERR_REQUIRE_ASYNC_MODULE|belum diisi/i.test(seed.out);
+  check(seed.code === 1 && seed.out.includes("Seed gagal") && /ECONNREFUSED/.test(seed.out) && !moduleError,
+    `seed-admin lewat tsx: modul termuat, env terbaca, gagal hanya di koneksi DB (kode ${seed.code})`);
 } catch (e) {
   failures.push(String(e));
   console.error(e);

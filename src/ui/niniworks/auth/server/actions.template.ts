@@ -4,34 +4,23 @@
  * TEMPLATE. Salin ke aplikasi sebagai `src/app/auth-actions.ts` (atau lokasi lain), lalu sesuaikan.
  * Berkas ini bukan bagian situs demo: dikecualikan dari tsc dan eslint repo ini.
  *
- * 1. Buat `src/lib/nini-auth.ts` (hanya server):
+ * Urutan pasang (semua templat ada di folder ini; salin lalu buang akhiran .template):
+ *   1. `db.template.ts`            -> `src/lib/db.ts`            (klien Drizzle, tanpa server-only)
+ *   2. `auth-core.template.ts`     -> `src/lib/auth-core.ts`     (ROLE_RANK, buildAuth; tanpa server-only)
+ *   3. `nini-auth.template.ts`     -> `src/lib/nini-auth.ts`     (server-only + nextCookies)
+ *   4. `actions.template.ts`       -> `src/app/auth-actions.ts`  (berkas ini)
+ *   5. `session.template.ts`       -> `src/lib/session.ts`       (requireUser untuk menjaga halaman)
+ *   6. `drizzle.config.template.ts`-> `drizzle.config.ts`        (schema memuat skema auth, out ./drizzle)
+ *   7. `seed-admin.template.ts`    -> `scripts/seed-admin.ts`    (admin pertama, lewat tsx)
  *
- *      import "server-only";
- *      import { nextCookies } from "better-auth/next-js";
- *      import { drizzleAdapter } from "better-auth/adapters/drizzle";
- *      import { db } from "./db";
- *      import * as schema from "@/ui/niniworks/auth/server/schema";
- *      import { createNiniAuth } from "@/ui/niniworks/auth/server/auth";
- *      import { createMailer } from "@/ui/niniworks/email/send";
- *
- *      export const auth = createNiniAuth({
- *        database: drizzleAdapter(db, { provider: "pg", schema }),
- *        secret: process.env.BETTER_AUTH_SECRET!,   // 32+ karakter acak, hanya di .env
- *        baseURL: process.env.APP_URL!,             // mis. https://toko.niniworks.com
- *        appName: "Nama Aplikasi",
- *        mailer: createMailer(),
- *        onEvent: (e) => console.info("[auth]", e.type, e.userId ?? ""),  // tanpa kode/password/token
- *        plugins: [nextCookies()],                  // harus terakhir; membuat cookie sesi di server action
- *      });
- *
- * 2. Pasang route handler `src/app/api/auth/[...all]/route.ts`:
+ * Route handler `src/app/api/auth/[...all]/route.ts`:
  *
  *      import { toNextJsHandler } from "better-auth/next-js";
  *      import { auth } from "@/lib/nini-auth";
  *      export const { GET, POST } = toNextJsHandler(auth);
  *
- * 3. Sambungkan ke layar. Berkas "use server" hanya boleh mengekspor fungsi async, jadi
- *    adaptornya ada di berkas klien terpisah (`src/lib/auth-client.ts`):
+ * Sambungkan ke layar. Berkas "use server" hanya boleh mengekspor fungsi async, jadi adaptornya ada
+ * di berkas klien terpisah (`src/lib/auth-client.ts`):
  *
  *      import type { AuthClient } from "@/ui/niniworks/auth/client";
  *      import * as a from "@/app/auth-actions";
@@ -42,8 +31,18 @@
  *        setPasswordByToken: a.setPasswordByToken, changePassword: a.changePassword,
  *      };
  *
+ * Halaman yang wajib dibuat aplikasi (kontrak rute; contoh siap salin: src/app/login, lupa-password,
+ * buat-password, register di repo niniworks-ui, ganti `demoAuth` dengan `authClient`):
+ *   /login, /lupa-password, /buat-password (token dari fragmen `#token=`, bukan query),
+ *   /register (hanya bila ALLOW_REGISTER). Link undangan dan reset menunjuk ke `/buat-password#token=...`.
+ *
+ * Env: APP_URL, BETTER_AUTH_SECRET, DATABASE_URL, PORT, SMTP_HOST, SMTP_PORT, SMTP_USER, SMTP_PASS,
+ * SMTP_FROM_NAME (daftar lengkap: nini-backend/guides/data.md).
+ *
  * WAJIB: pasang batas per IP di Nginx atau Cloudflare untuk semua jalur auth dan server action
- * (mis. rate limiting rule per IP pada /login, /lupa-password, /register, /api/auth). Pembatas di
+ * (/login, /lupa-password, /register, /api/auth, DAN setiap POST ber-header Next-Action di halaman
+ * mana pun, karena Next menerima action yang dikirim ke halaman lain; templat nini-deploy:
+ * `action_zone` di nginx.conf dan aturan `action-per-ip` di cloudflare-rate-limit.md). Pembatas di
  * berkas ini ada di memori dan berkunci pada masukan pengguna; tanpa batas per IP, penyerang bisa
  * memenuhinya dengan isian karangan (lalu `limiter_full` muncul di onEvent dan kunci baru ditahan).
  *
@@ -55,11 +54,13 @@
  * `setAccountActive` di bawah, yang mengambil pelaku dari sesi (bukan dari kiriman klien).
  */
 import { headers } from "next/headers";
+import { redirect } from "next/navigation";
 import type { AuthResult } from "@/ui/niniworks/auth/client";
 import { createAccount, createFlows, setActive } from "@/ui/niniworks/auth/server/flows";
 import { createAdminActions } from "@/ui/niniworks/auth/server/admin-actions";
 import type { ManagedUser } from "@/ui/niniworks/auth/permissions";
 import { auth } from "@/lib/nini-auth";
+import { ROLE_RANK } from "@/lib/auth-core";
 
 const flows = createFlows(auth);
 
@@ -99,10 +100,20 @@ export async function changePassword(current: string, next: string): Promise<Aut
   return flows.changePassword(current, next, await headers());
 }
 
+/** Keluar: hapus sesi di database dan cookie, lalu ke /login. Pakai di menu akun (`<form action={logout}>`). */
+export async function logout(): Promise<void> {
+  try {
+    await auth.api.signOut({ headers: await headers() });
+  } catch {
+    // sesi sudah tidak ada: tetap ke /login
+  }
+  redirect("/login");
+}
+
 // ---- administrasi akun: pelaku dari sesi, aturan dari permissions.ts ---------------------------
 
-/** Peringkat peran aplikasi, terendah ke tertinggi. Sesuaikan; peran "admin" harus yang tertinggi. */
-const ROLE_RANK = ["kasir", "admin"] as const;
+// ROLE_RANK (terendah ke tertinggi) ada di src/lib/auth-core.ts: satu sumber dengan peran akun yang
+// mendaftar sendiri (defaultRole = ROLE_RANK[0]).
 
 async function allUsers(): Promise<ManagedUser[]> {
   const c = await auth.$context;

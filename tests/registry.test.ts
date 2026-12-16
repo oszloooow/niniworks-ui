@@ -42,6 +42,14 @@ function importsOf(path: string): string[] {
   return out;
 }
 const PEER = new Set(["react", "react-dom", "next"]);
+/** "better-auth@^1.7.30" -> "better-auth"; "@types/pg@^8" -> "@types/pg". */
+const nameOf = (dep: string) => (dep.lastIndexOf("@") > 0 ? dep.slice(0, dep.lastIndexOf("@")) : dep);
+const versionOf = (dep: string) => (dep.lastIndexOf("@") > 0 ? dep.slice(dep.lastIndexOf("@") + 1) : "");
+const pkgJson = JSON.parse(readFileSync(join(root, "package.json"), "utf8")) as {
+  dependencies: Record<string, string>;
+  devDependencies: Record<string, string>;
+};
+const repoVersions: Record<string, string> = { ...pkgJson.dependencies, ...pkgJson.devDependencies };
 
 describe("registry", () => {
   it("setiap berkas sumber ada dan setiap item punya target", () => {
@@ -80,6 +88,22 @@ describe("registry", () => {
     expect(all.files.length).toBe(union.size);
   });
 
+  it("setiap dependensi npm dipatok ke versi yang sama dengan package.json repo ini", () => {
+    for (const item of registry.items)
+      for (const dep of [...(item.dependencies ?? []), ...(item.devDependencies ?? [])]) {
+        const name = nameOf(dep);
+        expect(versionOf(dep), `${item.name}: ${dep} tanpa versi`).not.toBe("");
+        expect(repoVersions[name], `${item.name}: ${name} tidak ada di package.json`).toBeDefined();
+        expect(versionOf(dep), `${item.name}: ${dep}`).toBe(repoVersions[name]);
+      }
+  });
+
+  it("niniworks-all memuat tepat gabungan dependensi semua item, dengan versi yang sama", () => {
+    const others = registry.items.filter((i) => i.name !== "niniworks-all");
+    expect(new Set(all.dependencies)).toEqual(new Set(others.flatMap((i) => i.dependencies ?? [])));
+    expect(new Set(all.devDependencies)).toEqual(new Set(others.flatMap((i) => i.devDependencies ?? [])));
+  });
+
   it("registryDependencies menunjuk item yang ada", () => {
     for (const item of registry.items)
       for (const d of item.registryDependencies ?? []) {
@@ -91,7 +115,9 @@ describe("registry", () => {
   it("dependensi npm mencakup semua impor paket (tiap item dipasang sendirian)", () => {
     for (const item of registry.items) {
       const declared = new Set(
-        (item.name === "niniworks-all" ? registry.items : closure(item.name)).flatMap((i) => [...(i.dependencies ?? []), ...(i.devDependencies ?? [])]),
+        (item.name === "niniworks-all" ? registry.items : closure(item.name)).flatMap((i) =>
+          [...(i.dependencies ?? []), ...(i.devDependencies ?? [])].map(nameOf),
+        ),
       );
       for (const f of item.files) {
         for (const spec of importsOf(f.path)) {
@@ -157,8 +183,10 @@ describe("registry", () => {
   it("niniworks-all mendeklarasikan semua dependensi", () => {
     for (const item of registry.items)
       for (const d of item.dependencies ?? []) expect(all.dependencies, d).toContain(d);
-    for (const d of ["recharts", "react-is", "exceljs", "nodemailer", "better-auth", "drizzle-orm", "zod"])
-      expect(all.dependencies).toContain(d);
+    const names = (all.dependencies ?? []).map(nameOf);
+    for (const d of ["recharts", "react-is", "exceljs", "nodemailer", "better-auth", "drizzle-orm", "zod", "pg"])
+      expect(names).toContain(d);
+    expect((all.devDependencies ?? []).map(nameOf)).toEqual(expect.arrayContaining(["@types/nodemailer", "@types/pg", "drizzle-kit", "tsx"]));
   });
 
   it("public/r identik dengan sumber", () => {

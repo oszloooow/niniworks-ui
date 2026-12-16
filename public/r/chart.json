@@ -4,9 +4,9 @@
   "title": "Niniworks Grafik dan Dashboard",
   "description": "Kartu grafik Recharts (garis, batang, batang mendatar, donat, pie) dengan jenis grafik menurut bentuk data, pilihan jenis dan periode yang diingat per pengguna, tampilan tabel, tooltip, legenda, dan Dashboard kartu angka. Warna seri di tokens.css (--nw-series-*). Dampak bundel: Recharts menambah sekitar 130 KB gzip, hanya pada halaman yang memakai grafik (di demo: /dashboard/).",
   "dependencies": [
-    "lucide-react",
-    "recharts",
-    "react-is"
+    "lucide-react@^1.91.0",
+    "recharts@3.11.3",
+    "react-is@19.3.1"
   ],
   "registryDependencies": [
     "https://template.niniworks.com/r/niniworks-base.json",

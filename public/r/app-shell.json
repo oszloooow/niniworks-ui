@@ -4,7 +4,7 @@
   "title": "Niniworks AppShell",
   "description": "Sidebar kiri yang bisa di-collapse (desktop & tablet) + bottom bar 4 menu utama + drawer Lainnya di HP.",
   "dependencies": [
-    "lucide-react"
+    "lucide-react@^1.91.0"
   ],
   "registryDependencies": [
     "https://template.niniworks.com/r/niniworks-base.json",

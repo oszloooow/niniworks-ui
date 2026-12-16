@@ -4,7 +4,7 @@
   "title": "Niniworks Modal, Drawer & Toast",
   "description": "Modal responsif (jadi bottom sheet di HP), Drawer geser, dan ToastProvider. Kontrak: pindah halaman sesudah simpan di dalam onClose, bukan onSubmit; Modal/Drawer backCloses default hanya untuk profil kiosk; konsumen wajib memasang data-gaya pada <html> (lihat README.md).",
   "dependencies": [
-    "lucide-react"
+    "lucide-react@^1.91.0"
   ],
   "registryDependencies": [
     "https://template.niniworks.com/r/niniworks-base.json"

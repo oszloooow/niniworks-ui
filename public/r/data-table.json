@@ -4,7 +4,7 @@
   "title": "Niniworks DataTable",
   "description": "Tabel responsif tanpa scroll horizontal: otomatis jadi kartu + accordion Detail di HP, lengkap dengan multi-field search, sorting, pagination, dan opsi kepadatan nyaman/rapat.",
   "dependencies": [
-    "lucide-react"
+    "lucide-react@^1.91.0"
   ],
   "registryDependencies": [
     "https://template.niniworks.com/r/niniworks-base.json",

@@ -4,10 +4,10 @@
   "title": "Niniworks Email",
   "description": "Template email Bahasa Indonesia (undangan, OTP, password berubah, akun, notifikasi) dan pengirim SMTP (server-only, jangan diimpor dari komponen klien). Server-only.",
   "dependencies": [
-    "nodemailer"
+    "nodemailer@^10.6.7"
   ],
   "devDependencies": [
-    "@types/nodemailer"
+    "@types/nodemailer@^8.0.2"
   ],
   "files": [
     {

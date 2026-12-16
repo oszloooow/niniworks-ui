@@ -4,7 +4,7 @@
   "title": "Halaman Wajib",
   "description": "Pengguna dan peran, profil, pengaturan usaha, riwayat aktivitas, 403, 404, dan error. Hanya tampilan: server wajib menegakkan izin.",
   "dependencies": [
-    "lucide-react"
+    "lucide-react@^1.91.0"
   ],
   "registryDependencies": [
     "https://template.niniworks.com/r/niniworks-base.json",
