@@ -15,7 +15,7 @@ interface Mail {
   text: string;
 }
 
-function setup(o: { allowRegister?: boolean; maxKeys?: number; google?: { clientId: string; clientSecret: string } } = {}) {
+function setup(o: { allowRegister?: boolean; defaultRole?: string; maxKeys?: number; google?: { clientId: string; clientSecret: string } } = {}) {
   const db = { user: [], session: [], account: [], verification: [] };
   const mails: Mail[] = [];
   const events: { type: string; userId?: string }[] = [];
@@ -31,6 +31,7 @@ function setup(o: { allowRegister?: boolean; maxKeys?: number; google?: { client
     appName: "Toko",
     mailer,
     allowRegister: o.allowRegister,
+    defaultRole: o.defaultRole ?? (o.allowRegister ? "kasir" : undefined),
     google: o.google,
     maxKeys: o.maxKeys,
     onEvent: (e) => events.push(e),
@@ -437,7 +438,27 @@ describe("register", () => {
     expect(await s.flows.verifyEmail("baru@toko.id", otp, H())).toMatchObject({ ok: false });
     expect(await s.flows.login("baru@toko.id", "rahasia123", H())).toEqual({ ok: true });
     const user = (await (await s.auth.$context).internalAdapter.findUserByEmail("baru@toko.id", { includeAccounts: false }))?.user as { role?: string };
-    expect(user.role).toBe("user");
+    expect(user.role).toBe("kasir");
+  });
+
+  it("register terbuka wajib menyebut defaultRole (peran terendah di ROLE_RANK)", () => {
+    expect(() =>
+      createNiniAuth({
+        database: memoryAdapter({ user: [], session: [], account: [], verification: [] }),
+        secret: "test-secret-test-secret-test-secret-123",
+        baseURL: "http://localhost:3000",
+        appName: "Toko",
+        mailer: async () => ({ sent: true }),
+        allowRegister: true,
+      }),
+    ).toThrow(/defaultRole/);
+  });
+
+  it("defaultRole dipakai untuk akun yang mendaftar sendiri", async () => {
+    const s = setup({ allowRegister: true, defaultRole: "staf" });
+    await s.flows.register({ name: "Baru", email: "baru@toko.id", password: "rahasia123" }, H());
+    const user = (await (await s.auth.$context).internalAdapter.findUserByEmail("baru@toko.id", { includeAccounts: false }))?.user as { role?: string };
+    expect(user.role).toBe("staf");
   });
 
   it("kirim ulang verifikasi: jeda 60 detik, 3 per 15 menit, tanpa membocorkan akun", async () => {
@@ -682,7 +703,8 @@ describe("batas penuh dan kunci pembatas", () => {
     expect(s.events.some((e) => e.type === "login_locked")).toBe(false);
     // kunci yang sudah ada tetap berjalan
     expect(await s.flows.login("u1@toko.id", "salahsalah", H())).toEqual(WRONG);
-  });
+    // 43 hash password sungguhan: sekitar 3 detik, lebih lama saat seluruh suite berjalan paralel.
+  }, 20_000);
 
   it("email dan username akun yang sama berbagi satu batas reset", async () => {
     const s = setup();

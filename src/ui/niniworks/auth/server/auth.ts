@@ -20,7 +20,10 @@ export interface NiniAuthOptions {
   mailer: Mailer;
   /** Register publik. Bawaan mati: akun dibuat admin lewat undangan. */
   allowRegister?: boolean;
-  /** Peran akun yang mendaftar sendiri. Harus peran paling rendah. */
+  /**
+   * Peran akun yang mendaftar sendiri. Wajib bila allowRegister: harus peran terendah di ROLE_RANK
+   * aplikasi (mis. ROLE_RANK[0]), supaya admin bisa mengelola akun itu.
+   */
   defaultRole?: string;
   google?: { clientId: string; clientSecret: string };
   onEvent?: (e: AuthEvent) => void;
@@ -119,6 +122,9 @@ function allowlistPlugin(google: boolean): BetterAuthPlugin {
 }
 
 export function createNiniAuth(opts: NiniAuthOptions) {
+  if (opts.allowRegister === true && !opts.defaultRole) {
+    throw new Error("createNiniAuth: allowRegister butuh defaultRole (peran terendah di ROLE_RANK).");
+  }
   const now = opts.now ?? Date.now;
   const pending = new Set<Promise<unknown>>();
   const emit = (e: AuthEvent) => {
