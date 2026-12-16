@@ -1,5 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { memoryAdapter } from "better-auth/adapters/memory";
+import type { BetterAuthPlugin } from "better-auth";
+import { getTableConfig } from "drizzle-orm/pg-core";
+import * as authSchema from "@/ui/niniworks/auth/server/schema";
 import type { Mailer } from "@/ui/niniworks/email/send";
 import { createNiniAuth } from "@/ui/niniworks/auth/server/auth";
 import { createAccount, createFlows, createPasswordLink, setActive } from "@/ui/niniworks/auth/server/flows";
@@ -15,7 +18,7 @@ interface Mail {
   text: string;
 }
 
-function setup(o: { allowRegister?: boolean; defaultRole?: string; maxKeys?: number; google?: { clientId: string; clientSecret: string } } = {}) {
+function setup(o: { allowRegister?: boolean; defaultRole?: string; maxKeys?: number; google?: { clientId: string; clientSecret: string }; plugins?: BetterAuthPlugin[] } = {}) {
   const db = { user: [], session: [], account: [], verification: [] };
   const mails: Mail[] = [];
   const events: { type: string; userId?: string }[] = [];
@@ -34,6 +37,7 @@ function setup(o: { allowRegister?: boolean; defaultRole?: string; maxKeys?: num
     defaultRole: o.defaultRole ?? (o.allowRegister ? "kasir" : undefined),
     google: o.google,
     maxKeys: o.maxKeys,
+    plugins: o.plugins,
     onEvent: (e) => events.push(e),
   });
   const flows = createFlows(auth);
@@ -716,5 +720,69 @@ describe("batas penuh dan kunci pembatas", () => {
     // isian tak dikenal tetap memberi hasil yang sama
     expect(await s.flows.requestReset("hantu", H())).toEqual({ ok: true });
     expect(await s.flows.requestReset("hantu@toko.id", H())).toEqual({ ok: true });
+  });
+});
+
+describe("perbaikan kecil (deferred minors)", () => {
+  it("login: email dan username satu akun berbagi satu batas", async () => {
+    const s = setup();
+    await s.seed({ username: "kasir.satu", email: "owner@toko.id", password: "rahasia123" });
+    for (let i = 0; i < 3; i++) await s.flows.login("owner@toko.id", "salahsalah", H());
+    for (let i = 0; i < 2; i++) await s.flows.login("kasir.satu", "salahsalah", H());
+    expect(await s.flows.login("kasir.satu", "rahasia123", H())).toMatchObject({ ok: false, code: "LOCKED" });
+    expect(await s.flows.login("owner@toko.id", "rahasia123", H())).toMatchObject({ ok: false, code: "LOCKED" });
+    // Akun lain tidak ikut tertahan.
+    expect(await s.flows.login("lain@toko.id", "salahsalah", H())).toEqual(WRONG);
+    advance(15 * 60_000);
+    expect(await s.flows.login("kasir.satu", "rahasia123", H())).toEqual({ ok: true });
+  });
+
+  it("dua createPasswordLink bersamaan: hanya satu link yang hidup, yaitu yang terakhir", async () => {
+    const s = setup();
+    const id = await s.seed({ email: "owner@toko.id", password: "rahasia123" });
+    const [a, b] = await Promise.all([createPasswordLink(s.auth, id), createPasswordLink(s.auth, id)]);
+    expect(s.db.verification.filter((v: { identifier: string }) => v.identifier === `password-link:${id}`)).toHaveLength(1);
+    expect(await s.flows.setPasswordByToken(tokenOf(a.url), "passwordbaru1", H())).toMatchObject({ ok: false, code: "EXPIRED" });
+    expect(await s.flows.setPasswordByToken(tokenOf(b.url), "passwordbaru1", H())).toEqual({ ok: true });
+  });
+
+  it("tanpa register: tidak ada peran bawaan diam-diam ('user'); peran wajib disebut", async () => {
+    const s = setup();
+    expect(s.auth.nini.defaultRole).toBeUndefined();
+    const role = getTableConfig(authSchema.user).columns.find((c) => c.name === "role")!;
+    expect(role.hasDefault).toBe(false);
+    expect(role.notNull).toBe(true);
+    await expect(createAccount(s.auth, { name: "X", email: "x@toko.id", role: "" })).rejects.toThrow("Peran");
+    await expect(createAccount(s.auth, { name: "X", email: "x@toko.id" } as never)).rejects.toThrow("Peran");
+  });
+
+  it("plugin yang menulis ulang alamat permintaan tidak bisa membuka endpoint tertutup", async () => {
+    const rewrite: BetterAuthPlugin = {
+      id: "uji-tulis-ulang",
+      async onRequest(request) {
+        const url = new URL(request.url);
+        if (!url.pathname.endsWith("/ok")) return;
+        url.pathname = url.pathname.replace(/\/ok$/, "/is-username-available");
+        return { request: new Request(url, { method: "POST", headers: request.headers, body: JSON.stringify({ username: "owner" }) }) };
+      },
+    };
+    const s = setup({ plugins: [rewrite] });
+    const res = await s.auth.handler(new Request("http://localhost:3000/api/auth/ok", { headers: { origin: "http://localhost:3000" } }));
+    expect(res.status).toBe(404);
+    // Tanpa penulisan ulang, /ok tetap terbuka.
+    const plain = setup();
+    expect((await plain.auth.handler(new Request("http://localhost:3000/api/auth/ok"))).status).toBe(200);
+  });
+
+  it("lupa password: isian yang sama ditahan sebelum menyentuh database", async () => {
+    const s = setup();
+    await s.seed({ email: "owner@toko.id", password: "rahasia123" });
+    const c = await s.auth.$context;
+    const lookup = vi.spyOn(c.internalAdapter, "findUserByEmail");
+    expect(await s.flows.requestReset("owner@toko.id", H())).toEqual({ ok: true });
+    const after = lookup.mock.calls.length;
+    for (let i = 0; i < 5; i++) expect(await s.flows.requestReset("owner@toko.id", H())).toMatchObject({ code: "LOCKED" });
+    expect(lookup.mock.calls.length).toBe(after);
+    lookup.mockRestore();
   });
 });

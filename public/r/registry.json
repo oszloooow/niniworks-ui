@@ -507,6 +507,11 @@
           "target": "src/ui/niniworks/auth/server/links.ts"
         },
         {
+          "path": "src/ui/niniworks/auth/server/safe-error.ts",
+          "type": "registry:file",
+          "target": "src/ui/niniworks/auth/server/safe-error.ts"
+        },
+        {
           "path": "src/ui/niniworks/auth/server/flows.ts",
           "type": "registry:file",
           "target": "src/ui/niniworks/auth/server/flows.ts"
@@ -915,6 +920,11 @@
           "path": "src/ui/niniworks/auth/server/links.ts",
           "type": "registry:file",
           "target": "src/ui/niniworks/auth/server/links.ts"
+        },
+        {
+          "path": "src/ui/niniworks/auth/server/safe-error.ts",
+          "type": "registry:file",
+          "target": "src/ui/niniworks/auth/server/safe-error.ts"
         },
         {
           "path": "src/ui/niniworks/auth/server/flows.ts",

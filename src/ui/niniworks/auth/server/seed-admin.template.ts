@@ -19,6 +19,7 @@
 import { buildAuth, ROLE_RANK } from "@/lib/auth-core";
 import { pool } from "@/lib/db";
 import { createAccount } from "@/ui/niniworks/auth/server/flows";
+import { describeError } from "@/ui/niniworks/auth/server/safe-error";
 
 async function main() {
   const email = process.env.FIRST_ADMIN_EMAIL?.trim();
@@ -33,13 +34,8 @@ async function main() {
 
 main()
   .catch((e: unknown) => {
-    // Pesan berlapis (Drizzle membungkus galat driver di `cause`), tanpa isi .env.
-    const parts: string[] = [];
-    for (let c: unknown = e; c instanceof Error && parts.length < 4; c = c.cause) {
-      const code = (c as { code?: unknown }).code;
-      parts.push(typeof code === "string" ? `${code}: ${c.message}` : c.message);
-    }
-    console.error("Seed gagal:", parts.join(" <- ") || String(e));
+    // Pesan berlapis tanpa isi .env, tanpa parameter query, dan tanpa alamat email admin.
+    console.error("Seed gagal:", describeError(e, [process.env.FIRST_ADMIN_EMAIL ?? ""]));
     process.exitCode = 1;
   })
   .finally(() => pool.end());

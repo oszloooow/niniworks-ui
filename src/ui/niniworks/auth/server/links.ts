@@ -18,7 +18,23 @@ function sameHash(a: string, b: string): boolean {
   return x.length === y.length && timingSafeEqual(x, y);
 }
 
-export async function createPasswordLink(auth: NiniAuth, userId: string): Promise<{ url: string; expiresAt: Date }> {
+// Pembuatan link per pengguna dijalankan berurutan dalam proses ini: dua panggilan serentak
+// (klik ganda "kirim ulang undangan") tidak meninggalkan dua link hidup; yang terakhir menang.
+// Antarproses, consumePasswordLink tetap hanya menerima baris terbaru dan menghapus sisanya.
+const linkQueues = new Map<string, Promise<unknown>>();
+
+export function createPasswordLink(auth: NiniAuth, userId: string): Promise<{ url: string; expiresAt: Date }> {
+  const prev = linkQueues.get(userId) ?? Promise.resolve();
+  const run = prev.then(() => issuePasswordLink(auth, userId), () => issuePasswordLink(auth, userId));
+  const tail = run.catch(() => undefined);
+  linkQueues.set(userId, tail);
+  void tail.then(() => {
+    if (linkQueues.get(userId) === tail) linkQueues.delete(userId);
+  });
+  return run;
+}
+
+async function issuePasswordLink(auth: NiniAuth, userId: string): Promise<{ url: string; expiresAt: Date }> {
   const ia = (await auth.$context).internalAdapter;
   if (!(await ia.findUserById(userId))) throw new Error("Akun tidak ditemukan.");
   const secret = randomBytes(32).toString("base64url");

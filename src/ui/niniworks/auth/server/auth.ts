@@ -31,7 +31,12 @@ export interface NiniAuthOptions {
   now?: () => number;
   /** Batas jumlah kunci tiap pembatas (bawaan 50.000). Lewat batas, kunci baru ditahan. */
   maxKeys?: number;
-  /** Mis. [nextCookies()] dari "better-auth/next-js". nextCookies harus yang terakhir. */
+  /**
+   * Mis. [nextCookies()] dari "better-auth/next-js". nextCookies harus yang terakhir.
+   * Endpoint HTTP milik plugin tambahan tertutup (404) karena tidak ada di daftar putih; panggil
+   * lewat `auth.api` dari server. Plugin yang menulis ulang alamat permintaan (onRequest) tetap
+   * diperiksa ulang oleh daftar putih sesudahnya.
+   */
   plugins?: BetterAuthPlugin[];
 }
 
@@ -40,7 +45,8 @@ export interface NiniRuntime {
   appName: string;
   baseURL: string;
   allowRegister: boolean;
-  defaultRole: string;
+  /** Hanya ada bila disebut (wajib saat allowRegister). Tidak ada fallback "user". */
+  defaultRole?: string;
   emit(e: AuthEvent): void;
   /** Kirim email. Tidak pernah melempar; alamat dicek ASCII dulu; akun tanpa email dilewati. */
   send(kind: EmailKind, to: string, data?: Partial<EmailData>): Promise<{ sent: boolean; error?: string }>;
@@ -106,10 +112,10 @@ export const DISABLED_PATHS = [
 const HTTP_ALLOWED = ["/get-session", "/sign-out", "/list-sessions", "/revoke-session", "/revoke-sessions", "/revoke-other-sessions", "/ok", "/error"];
 const HTTP_ALLOWED_GOOGLE = ["/sign-in/social"];
 
-function allowlistPlugin(google: boolean): BetterAuthPlugin {
+function allowlistPlugin(google: boolean, id = "nini-allowlist"): BetterAuthPlugin {
   const exact = new Set([...HTTP_ALLOWED, ...(google ? HTTP_ALLOWED_GOOGLE : [])]);
   return {
-    id: "nini-allowlist",
+    id,
     async onRequest(request, ctx) {
       const base = new URL(ctx.baseURL).pathname.replace(/\/+$/, "");
       let path = new URL(request.url).pathname;
@@ -139,7 +145,7 @@ export function createNiniAuth(opts: NiniAuthOptions) {
     appName: opts.appName,
     baseURL: opts.baseURL.replace(/\/+$/, ""),
     allowRegister: opts.allowRegister === true,
-    defaultRole: opts.defaultRole ?? "user",
+    defaultRole: opts.defaultRole,
     emit,
     async send(kind, to, data) {
       try {
@@ -190,7 +196,12 @@ export function createNiniAuth(opts: NiniAuthOptions) {
     session: { expiresIn: 60 * 60 * 24 * 7, updateAge: 60 * 60 * 24 },
     user: {
       additionalFields: {
-        role: { type: "string", required: false, defaultValue: runtime.defaultRole, input: false },
+        role: {
+          type: "string",
+          required: false,
+          input: false,
+          ...(runtime.defaultRole ? { defaultValue: runtime.defaultRole } : {}),
+        },
         active: { type: "boolean", required: false, defaultValue: true, input: false },
       },
     },
@@ -225,6 +236,10 @@ export function createNiniAuth(opts: NiniAuthOptions) {
         sendVerificationOTP: async () => {},
       }),
       ...(opts.plugins ?? []),
+      // Diperiksa sekali lagi sesudah plugin aplikasi: plugin yang mengganti request (onRequest)
+      // tidak boleh membawa permintaan ke endpoint di luar daftar putih. Hanya onRequest, jadi
+      // urutan hook "after" (nextCookies terakhir) tidak berubah.
+      allowlistPlugin(!!opts.google, "nini-allowlist-final"),
     ],
   });
 

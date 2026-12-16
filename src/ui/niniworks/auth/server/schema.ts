@@ -4,7 +4,9 @@ import { boolean, index, pgTable, text, timestamp } from "drizzle-orm/pg-core";
  * Tabel Better Auth untuk PostgreSQL, ditambah `role` dan `active` pada `user`.
  * Kolom `username` dan `displayUsername` dari plugin username. Pakai:
  *   drizzleAdapter(db, { provider: "pg", schema })
- * Bawaan `role` = "user" (peran paling rendah); ubah sesuai peran aplikasi.
+ * `role` tanpa nilai bawaan (NOT NULL): setiap akun dibuat dengan peran yang disebut jelas
+ * (undangan admin, atau defaultRole untuk register), jadi tidak ada peran "user" diam-diam yang
+ * mungkin tidak dikenal ROLE_RANK aplikasi.
  */
 export const user = pgTable("user", {
   id: text("id").primaryKey(),
@@ -16,7 +18,7 @@ export const user = pgTable("user", {
   updatedAt: timestamp("updated_at").notNull().defaultNow(),
   username: text("username").unique(),
   displayUsername: text("display_username"),
-  role: text("role").notNull().default("user"),
+  role: text("role").notNull(),
   active: boolean("active").notNull().default(true),
 });
 

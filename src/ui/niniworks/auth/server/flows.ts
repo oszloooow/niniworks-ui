@@ -108,19 +108,22 @@ export function createFlows(auth: NiniAuth) {
    * Kunci kode reset. Akun yang ada memakai emailnya; identifier yang tak dikenal memakai alamat
    * bayangan, supaya kode tetap dibuat, kedaluwarsa, dan menghitung percobaan persis sama.
    */
-  async function resetKey(raw: unknown): Promise<{ key: string; user: UserRow | null; limitKey: string }> {
+  async function resetKey(raw: unknown): Promise<{ key: string; user: UserRow | null; accountLimitKey: string | null }> {
     const ident = parseIdentifier(raw);
     const user = await findUser(ident);
     const normalized = normalizeIdentifier(raw);
     const digest = createHash("sha256").update(normalized).digest("hex").slice(0, 32);
-    const limitDigest = createHmac("sha256", limitSalt).update(normalized).digest("hex").slice(0, 32);
-    // Batas per akun (id), bukan per isian: email dan username milik satu akun berbagi satu batas.
-    const limitKey = user ? `reset:u:${user.id}` : `reset:d:${limitDigest}`;
+    // Batas kedua per akun (id): email dan username milik satu akun berbagi satu batas.
+    const accountLimitKey = user ? `reset:u:${user.id}` : null;
     // Akun username-saja (alamat internal) tak punya kotak surat: diperlakukan seperti akun tak ada,
     // dan memakai link dari admin. Tidak ada kode asli yang dibuat untuknya.
-    if (user && !isInternalEmail(user.email)) return { key: user.email.toLowerCase(), user, limitKey };
-    return { key: `d-${digest}@reset.invalid`, user: null, limitKey };
+    if (user && !isInternalEmail(user.email)) return { key: user.email.toLowerCase(), user, accountLimitKey };
+    return { key: `d-${digest}@reset.invalid`, user: null, accountLimitKey };
   }
+
+  /** Kunci batas per isian (HMAC acak per proses), dipakai sebelum menyentuh database. */
+  const inputLimitKey = (prefix: string, raw: unknown) =>
+    `${prefix}:${createHmac("sha256", limitSalt).update(normalizeIdentifier(raw)).digest("hex").slice(0, 32)}`;
 
   const issueOtp = (email: string, type: "email-verification" | "forget-password") =>
     auth.api.createVerificationOTP({ body: { email, type } });
@@ -139,6 +142,13 @@ export function createFlows(auth: NiniAuth) {
     try {
       const c = await ctx();
       const user = await findUser(ident);
+      // Batas kedua per akun: email dan username satu akun berbagi satu hitungan
+      // (tanpa ini tiap bentuk identitas mendapat 5 percobaan sendiri).
+      const accountKey = user ? `login:u:${user.id}` : null;
+      if (accountKey) {
+        const taken = rt.limits.login.take(accountKey);
+        if (!taken.ok) return held(taken, "login_locked");
+      }
       const credential = user ? await c.internalAdapter.findCredentialAccount(user.id) : null;
       // Akun yang tak ada tetap membayar waktu verifikasi, supaya tidak bisa dibedakan dari lamanya.
       let dummy = dummyHashes.get(c);
@@ -157,6 +167,7 @@ export function createFlows(auth: NiniAuth) {
       if (!user.emailVerified) return fail("UNVERIFIED", MSG.unverified);
       await auth.api.signInEmail({ body: { email: user.email, password: pw }, headers });
       rt.limits.login.reset(key);
+      if (accountKey) rt.limits.login.reset(accountKey);
       rt.emit({ type: "login", userId: user.id });
       return OK;
     } catch {
@@ -260,11 +271,17 @@ export function createFlows(auth: NiniAuth) {
     if (!normalizeIdentifier(identifier)) return fail("INVALID", "Isi email atau username.");
     // Isian yang bentuknya tak valid tidak mengambil slot dan tidak membuat kode bayangan.
     if (!parseIdentifier(identifier)) return OK;
+    // Batas per isian dulu, sebelum query database: isian yang sama berulang-ulang tidak
+    // membebani database. (Isian yang berbeda-beda tetap wajib dibatasi per IP di Nginx/Cloudflare.)
+    const first = takeResend(inputLimitKey("reset:i", identifier));
+    if (!first.ok) return held(first);
     try {
-      const { key, user, limitKey } = await resetKey(identifier);
-      // Batas dihitung per akun (atau per isian bila tak ada akun), supaya jawabannya sama.
-      const taken = takeResend(limitKey);
-      if (!taken.ok) return held(taken);
+      const { key, user, accountLimitKey } = await resetKey(identifier);
+      // Lalu per akun, supaya email dan username satu akun tidak menggandakan kuota.
+      if (accountLimitKey) {
+        const taken = takeResend(accountLimitKey);
+        if (!taken.ok) return held(taken);
+      }
       const otp = await issueOtp(key, "forget-password");
       if (user) {
         // Di latar belakang: lamanya SMTP tidak membedakan akun ada dan tidak ada, dan SMTP gagal
@@ -406,6 +423,9 @@ export async function createAccount(
     throw new Error("Email tidak valid.");
   }
   const email = realEmail ?? internalEmail(username as string);
+  // Tidak ada peran bawaan: peran yang lupa diisi gagal di sini, bukan diam-diam menjadi peran
+  // yang mungkin tidak ada di ROLE_RANK aplikasi.
+  if (typeof data.role !== "string" || !data.role.trim()) throw new Error("Peran wajib dipilih.");
 
   const c = await auth.$context;
   if (await c.internalAdapter.findUserByEmail(email, { includeAccounts: false })) throw new Error("Email atau username sudah dipakai.");
