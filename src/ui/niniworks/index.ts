@@ -109,6 +109,7 @@ export { ProfileScreen } from "./pages/profile-screen";
 export { SettingsScreen, type BusinessSettings } from "./pages/settings-screen";
 export { AuditScreen, type AuditEntry } from "./pages/audit-screen";
 export { ForbiddenScreen, NotFoundScreen, ErrorScreen } from "./pages/system-screen";
+export { LegalScreen, TERMS_TEMPLATE, PRIVACY_TEMPLATE, hasPlaceholder, type LegalSection } from "./pages/legal-screen";
 export {
   allowedKinds,
   resolveKind,

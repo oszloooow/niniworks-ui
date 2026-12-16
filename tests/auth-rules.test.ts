@@ -33,3 +33,29 @@ describe("safeNext: titik dan backslash yang dinormalkan browser", () => {
     expect(safeNext("/a/../pesanan?x=1#y")).toBe("/pesanan?x=1#y");
   });
 });
+
+describe("safeNext: masukan bukan teks", () => {
+  it("angka, larik, objek, dan undefined kembali ke /", () => {
+    for (const bad of [123, ["/x"], { toString: () => "/x" }, undefined, true]) {
+      expect(safeNext(bad as never)).toBe("/");
+    }
+  });
+});
+
+describe("templat syarat dan privasi", () => {
+  it("setiap bagian bertanda [ISI] dan halaman memperingatkan selama belum diisi", async () => {
+    const { createElement } = await import("react");
+    const { renderToStaticMarkup } = await import("react-dom/server");
+    const legal = await import("@/ui/niniworks/pages/legal-screen");
+    for (const t of [legal.TERMS_TEMPLATE, legal.PRIVACY_TEMPLATE]) {
+      expect(t.every((s) => s.body.every((p) => p.startsWith("[ISI")))).toBe(true);
+      expect(legal.hasPlaceholder(t)).toBe(true);
+      const html = renderToStaticMarkup(createElement(legal.LegalScreen, { appName: "Toko", title: "Syarat", sections: t }));
+      expect(html).toContain("Templat belum diisi");
+      expect(html).toContain("bukan nasihat hukum");
+    }
+    const filled = [{ title: "Kontak", body: ["Hubungi admin@toko.id."] }];
+    const html = renderToStaticMarkup(createElement(legal.LegalScreen, { appName: "Toko", title: "Syarat", sections: filled, updated: "1 Januari 2027" }));
+    expect(html).not.toContain("Templat belum diisi");
+  });
+});

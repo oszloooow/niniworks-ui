@@ -4,7 +4,7 @@ import { expect, test } from "@playwright/test";
 const ROUTES = [
   "/", "/403/", "/buat-password/", "/dashboard/", "/data/", "/form/", "/galat/", "/login/",
   "/laporan/", "/lupa-password/", "/pengaturan/", "/pengguna/", "/perilaku/", "/perilaku/angka/", "/perilaku/inline/",
-  "/perilaku/kiosk/", "/perilaku/tanpa-tautan/", "/profil/", "/register/", "/riwayat/", "/tokens/",
+  "/perilaku/kiosk/", "/perilaku/tanpa-tautan/", "/privasi/", "/profil/", "/register/", "/syarat/", "/riwayat/", "/tokens/",
 ];
 
 for (const path of ROUTES) {

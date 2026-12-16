@@ -27,7 +27,19 @@ interface Errors {
   terms?: string;
 }
 
-export function RegisterScreen({ client, appName, onSuccess, demoOtp }: AuthScreenProps) {
+export function RegisterScreen({
+  client,
+  appName,
+  onSuccess,
+  demoOtp,
+  termsHref = "/syarat",
+  privacyHref = "/privasi",
+}: AuthScreenProps & {
+  /** Halaman syarat dan ketentuan (templat: pages/legal-screen.tsx). */
+  termsHref?: string;
+  /** Halaman kebijakan privasi. */
+  privacyHref?: string;
+}) {
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -118,7 +130,20 @@ export function RegisterScreen({ client, appName, onSuccess, demoOtp }: AuthScre
         />
         <div>
           <Checkbox
-            label="Saya setuju dengan syarat dan ketentuan."
+            label={
+              <>
+                Saya setuju dengan{" "}
+                {/* Tab baru: isian form tidak hilang saat membaca. */}
+                <Link href={termsHref} target="_blank" rel="noopener" className="font-bold text-accent-strong underline underline-offset-4">
+                  syarat dan ketentuan
+                </Link>{" "}
+                serta{" "}
+                <Link href={privacyHref} target="_blank" rel="noopener" className="font-bold text-accent-strong underline underline-offset-4">
+                  kebijakan privasi
+                </Link>
+                .
+              </>
+            }
             checked={agreed}
             onChange={(e) => setAgreed(e.target.checked)}
             aria-invalid={errors.terms ? true : undefined}

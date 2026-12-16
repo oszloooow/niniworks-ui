@@ -37,6 +37,18 @@ export function useAction({ reusable = false } = {}) {
     setBusy(false);
   }
 
+  // Sesudah berhasil, layar sengaja tetap terkunci (sedang pindah halaman). Kalau pengguna menekan
+  // Back dan browser memulihkan halaman dari bfcache, kunci itu ikut pulih: buka lagi.
+  useEffect(() => {
+    const onShow = (e: PageTransitionEvent) => {
+      if (!e.persisted) return;
+      running.current = false;
+      setBusy(false);
+    };
+    window.addEventListener("pageshow", onShow);
+    return () => window.removeEventListener("pageshow", onShow);
+  }, []);
+
   function clear() {
     setError(null);
     locked.start(0);

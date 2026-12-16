@@ -372,6 +372,11 @@
           "path": "src/ui/niniworks/pages/users-screen.tsx",
           "type": "registry:file",
           "target": "src/ui/niniworks/pages/users-screen.tsx"
+        },
+        {
+          "path": "src/ui/niniworks/pages/legal-screen.tsx",
+          "type": "registry:file",
+          "target": "src/ui/niniworks/pages/legal-screen.tsx"
         }
       ]
     },
@@ -845,6 +850,11 @@
           "path": "src/ui/niniworks/pages/users-screen.tsx",
           "type": "registry:file",
           "target": "src/ui/niniworks/pages/users-screen.tsx"
+        },
+        {
+          "path": "src/ui/niniworks/pages/legal-screen.tsx",
+          "type": "registry:file",
+          "target": "src/ui/niniworks/pages/legal-screen.tsx"
         },
         {
           "path": "src/ui/niniworks/chart/chart-rules.ts",

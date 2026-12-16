@@ -396,3 +396,65 @@ test("garis kertas mengikuti variabel tinta", async ({ page }) => {
   await page.evaluate(() => document.documentElement.style.setProperty("--nw-ink", "#ff0000"));
   expect(await image()).not.toBe(before);
 });
+
+test("lupa password langkah 2: Kembali ke langkah 1 untuk membetulkan isian", async ({ page }) => {
+  await open(page, "/lupa-password/");
+  await page.getByLabel("Email atau username").fill("salah@contoh.id");
+  await button(page, "Kirim kode").click();
+  await expect(page.getByLabel("Kode OTP")).toBeVisible();
+  await button(page, "Kembali").click();
+  const ident = page.getByLabel("Email atau username");
+  await expect(ident).toHaveValue("salah@contoh.id");
+  await ident.fill("owner@contoh.id");
+  await button(page, "Kirim kode").click();
+  await expect(page.getByLabel("Kode OTP")).toBeVisible();
+  expect(await calls(page)).toEqual([
+    ["requestReset", "salah@contoh.id"],
+    ["requestReset", "owner@contoh.id"],
+  ]);
+});
+
+test("lupa password ditahan: kode yang sudah terkirim tetap bisa dipakai", async ({ page }) => {
+  await open(page, "/lupa-password/");
+  await page.getByLabel("Email atau username").fill("kunci@contoh.id");
+  await button(page, "Kirim kode").click();
+  await expect(alert(page)).toContainText("Terlalu banyak percobaan");
+  await button(page, "Saya sudah menerima kode").click();
+  await page.getByLabel("Kode OTP").fill("123456");
+  await button(page, "Lanjut").click();
+  await expect(password(page, "Password baru")).toBeVisible();
+  // Kirim ulang menunggu sisa waktu tahanan, bukan 60 detik baru.
+  expect(await names(page)).toEqual(["requestReset", "checkResetOtp"]);
+});
+
+test("Back dari bfcache sesudah berhasil: tombol tidak terkunci lagi", async ({ page }) => {
+  // next=/login/ membuat onSuccess tidak meninggalkan layar ini; pageshow persisted = pulih dari bfcache.
+  await open(page, "/login/?next=%2Flogin%2F");
+  await fillLogin(page);
+  await button(page, "Masuk").click();
+  await expect(page.locator("[data-toast]").filter({ hasText: "Login demo berhasil" })).toBeVisible();
+  await expect(button(page, "Masuk")).toBeDisabled();
+  await page.evaluate(() => window.dispatchEvent(new PageTransitionEvent("pageshow", { persisted: true })));
+  await expect(button(page, "Masuk")).toBeEnabled();
+});
+
+test("daftar: syarat dan privasi tertaut ke halaman templat yang memperingatkan", async ({ page, context }) => {
+  await open(page, "/register/");
+  for (const [name, path, heading] of [
+    ["syarat dan ketentuan", "/syarat", "Syarat dan ketentuan"],
+    ["kebijakan privasi", "/privasi", "Kebijakan privasi"],
+  ]) {
+    const link = page.getByRole("link", { name, exact: true });
+    await expect(link).toHaveAttribute("target", "_blank");
+    const [tab] = await Promise.all([context.waitForEvent("page"), link.click()]);
+    await tab.waitForLoadState();
+    expect(new URL(tab.url()).pathname.replace(/\/$/, "")).toBe(path);
+    await expect(tab.getByRole("heading", { level: 1, name: heading })).toBeVisible();
+    await expect(tab.getByRole("note")).toContainText("Templat belum diisi");
+    await tab.setViewportSize({ width: 320, height: 568 });
+    expect(await tab.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
+    await tab.close();
+  }
+  // Mengeklik tautan tidak ikut mencentang kotak.
+  await expect(page.getByRole("checkbox")).not.toBeChecked();
+});

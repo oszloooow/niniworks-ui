@@ -5,8 +5,10 @@ import Link from "next/link";
 import { Input } from "../form";
 import { PasswordInput } from "../secret-input";
 import { AuthLayout } from "./auth-layout";
+import { Button } from "../button";
 import {
   AuthForm,
+  BackButton,
   ErrorNote,
   linkClass,
   newPasswordErrors,
@@ -89,6 +91,21 @@ export function ForgotPasswordScreen({ client, appName, onSuccess, demoOtp }: Au
             />
             <SubmitButton busy={request.busy}>Kirim kode</SubmitButton>
           </AuthForm>
+          {request.error?.code === "LOCKED" && (
+            // Batas kirim bisa dihabiskan orang lain yang tahu email ini. Kode yang sudah terkirim
+            // tetap berlaku, jadi pemilik akun tetap bisa memakainya.
+            <Button
+              variant="secondary"
+              className="w-full"
+              onClick={() => {
+                const wait = request.error?.retryAfterSec ?? RESEND_WAIT;
+                request.reset();
+                goToStep2(wait);
+              }}
+            >
+              Saya sudah menerima kode
+            </Button>
+          )}
         </>
       )}
 
@@ -104,6 +121,15 @@ export function ForgotPasswordScreen({ client, appName, onSuccess, demoOtp }: Au
             setOtp(code);
             reset.clear();
             setStep(3);
+          }}
+        />
+      )}
+      {step === 2 && (
+        // Salah ketik email/username: kembali ke langkah 1 tanpa memuat ulang halaman.
+        <BackButton
+          onClick={() => {
+            request.reset();
+            setStep(1);
           }}
         />
       )}
