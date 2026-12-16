@@ -65,14 +65,26 @@ export function Button({
   children,
   disabled,
   type = "button",
+  onClick,
   ...props
 }: ButtonProps) {
   return (
     <button
       type={type}
-      disabled={disabled || loading}
+      // Saat memuat tombol tidak di-disable: tombol yang di-disable melepas fokus ke body
+      // (pembaca layar kehilangan tempat, fokus keluar dari dialog). Klik ditahan di onClick;
+      // preventDefault juga membatalkan kirim form lewat Enter (klik buatan tombol bawaan form).
+      disabled={disabled}
+      aria-disabled={loading || undefined}
       aria-busy={loading || undefined}
-      className={buttonClass(variant, size, className)}
+      className={buttonClass(variant, size, cn(loading && "cursor-default opacity-50", className))}
+      onClick={(e) => {
+        if (loading) {
+          e.preventDefault();
+          return;
+        }
+        onClick?.(e);
+      }}
       {...props}
     >
       {loading ? (

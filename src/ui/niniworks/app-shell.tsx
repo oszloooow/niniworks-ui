@@ -13,7 +13,7 @@ import { cn } from "./cn";
 import { Breadcrumbs, type Crumb } from "./breadcrumbs";
 import { Drawer, ShellProfileContext, type ShellProfile } from "./overlay";
 import { BrandFooter } from "./brand-footer";
-import { groupNav, isRouteActive, matchNav, visibleNav } from "./nav-logic";
+import { groupNav, matchNav, visibleNav } from "./nav-logic";
 import {
   AccountMenu,
   CountBadge,
@@ -112,7 +112,9 @@ export function AppShell({
 
   const items = visibleNav(navItems, can);
   const groups = groupNav(items);
-  const title = pageTitle ?? matchNav(items, pathname)?.label;
+  // Satu menu aktif: href cocok terpanjang ("/data/arsip" mengalahkan "/data/").
+  const current = matchNav(items, pathname);
+  const title = pageTitle ?? current?.label;
   const primaryMobile = items.filter((i) => i.primary).slice(0, 4);
   const bottomItems =
     primaryMobile.length > 0 ? primaryMobile : items.slice(0, 4);
@@ -135,7 +137,7 @@ export function AppShell({
               index > 0 && <div className="mx-3.5 border-t border-line pt-1" />
             )}
             {group.items.map((item) => {
-              const active = isRouteActive(pathname, item.href);
+              const active = item.key === current?.key;
               return (
                 <Link
                   key={item.key}
@@ -251,7 +253,7 @@ export function AppShell({
                 </p>
               )}
               {group.items.map((item) => {
-                const active = isRouteActive(pathname, item.href);
+                const active = item.key === current?.key;
                 return (
                   <Link
                     key={item.key}
@@ -351,7 +353,7 @@ export function AppShell({
       >
         <div className="mx-auto grid max-w-lg grid-cols-5 items-stretch">
           {bottomItems.map((item) => {
-            const active = isRouteActive(pathname, item.href);
+            const active = item.key === current?.key;
             return (
               <Link
                 key={item.key}

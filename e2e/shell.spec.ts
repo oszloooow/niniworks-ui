@@ -43,8 +43,13 @@ test("konfirmasi menyebut nama data, sekali jalan, tidak bisa ditutup saat berja
   await expect(dialog.getByText("Semen Portland 50 kg")).toBeVisible();
   await expectCleanLayout(page, "konfirmasi");
   const confirm = dialog.getByRole("button", { name: "Ya, Hapus" });
-  await confirm.dblclick();
+  // Lewat papan ketik (Safari tidak memfokus tombol yang diklik): Enter dua kali tetap sekali jalan.
+  await confirm.focus();
+  await page.keyboard.press("Enter");
+  await page.keyboard.press("Enter");
   await expect(confirm).toBeDisabled();
+  // Tombol yang sedang memuat tetap memegang fokus (tidak jatuh ke body, keluar dari dialog).
+  await expect(confirm).toBeFocused();
   await expect(dialog.getByRole("button", { name: "Batal" })).toBeDisabled();
   await expect(dialog.getByRole("button", { name: "Tutup" })).toBeDisabled();
   await page.keyboard.press("Escape");
