@@ -1,6 +1,6 @@
 /**
- * TEMPLATE. Salin ke `scripts/seed-admin.ts`. Membuat admin pertama sekali saja, lalu mencetak link
- * undangan (sekali pakai, 24 jam, token di fragmen `#token=`).
+ * TEMPLATE. Salin ke `scripts/seed-admin.ts`. Membuat admin pertama sekali saja. Link undangan
+ * (sekali pakai, 24 jam, token di fragmen `#token=`) hanya dicetak bila email tidak terkirim.
  *
  * Jalankan dari root aplikasi (di server: `<app-dir>/current`, tempat `.env` di-symlink):
  *
@@ -14,8 +14,7 @@
  * - `createAccount` tidak memeriksa pelaku: jangan pernah diekspor sebagai server action.
  *
  * Link berisi token: cetak hanya di terminal yang Anda pantau langsung, kirim ke admin lewat kanal
- * pribadi, jangan simpan di log, riwayat shell, atau output CI. Bila SMTP aktif, undangan juga
- * terkirim ke email itu.
+ * pribadi, jangan simpan di log, riwayat shell, atau output CI.
  */
 import { buildAuth, ROLE_RANK } from "@/lib/auth-core";
 import { pool } from "@/lib/db";
@@ -28,8 +27,8 @@ async function main() {
   const role = ROLE_RANK[ROLE_RANK.length - 1]; // peran tertinggi ("admin")
   const { inviteUrl, emailSent } = await createAccount(auth, { name: "Owner", email, role });
   await auth.nini.idle(); // tunggu email undangan selesai dikirim
-  console.log(emailSent ? "Undangan terkirim ke email admin." : "Email belum terkirim; bagikan link ini lewat kanal pribadi:");
-  console.log(inviteUrl);
+  if (emailSent) console.log("Undangan terkirim ke email admin.");
+  else console.log(`Email belum terkirim; bagikan link ini lewat kanal pribadi:\n${inviteUrl}`);
 }
 
 main()
