@@ -42,3 +42,27 @@ describe("ninimetadata", () => {
     expect(og.images[0].height).toBe(630);
   });
 });
+
+describe("ninimetadata: deskripsi", () => {
+  it("domain klien tanpa kredit Niniworks dan tanpa tanda pisah panjang", () => {
+    const m = ninimetadata({ appName: "Kasir Toko", baseUrl: "https://kasir.klien.co.id" });
+    const og = m.openGraph as { description: string };
+    for (const d of [String(m.description), og.description, String((m.twitter as { description: string }).description)]) {
+      expect(d).not.toMatch(/niniworks/i);
+      expect(d).not.toMatch(/\u2014/);
+    }
+  });
+  it("domain niniworks boleh menyebut Niniworks, tetap tanpa tanda pisah panjang", () => {
+    const m = ninimetadata({ appName: "Nini Kasir", baseUrl: "https://kasir.niniworks.com" });
+    expect(String(m.description)).toMatch(/Niniworks/);
+    expect(String(m.description)).not.toMatch(/\u2014/);
+  });
+  it("domain mirip niniworks diperlakukan sebagai domain klien", () => {
+    const m = ninimetadata({ appName: "X", baseUrl: "https://niniworks.com.jahat.id" });
+    expect(String(m.description)).not.toMatch(/niniworks/i);
+  });
+  it("deskripsi bisa diisi sendiri", () => {
+    const m = ninimetadata({ appName: "X", baseUrl: "https://x.co.id", description: "Kasir harian." });
+    expect(m.description).toBe("Kasir harian.");
+  });
+});
