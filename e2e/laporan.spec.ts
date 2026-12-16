@@ -97,7 +97,7 @@ for (const gaya of ["pro", "fun"] as const) {
         cardBgs: cards.map((c) => cs(c).backgroundColor),
         seriesStroke: line ? cs(line).stroke || cs(line).fill : null,
         adjust: line ? cs(line.closest("svg")!).getPropertyValue("print-color-adjust") : null,
-        legendVisible: !![...document.querySelectorAll("[aria-label=Legenda]")].length || true,
+        legendCount: document.querySelectorAll("main [aria-label=Legenda]").length,
         statColor: cs(stat).color,
       };
     });
@@ -106,6 +106,8 @@ for (const gaya of ["pro", "fun"] as const) {
     expect(info.cardBgs.every((x) => x === "rgb(255, 255, 255)")).toBe(true);
     expect(info.seriesStroke).toBe("rgb(37, 125, 224)"); // --nw-series-1 tetap
     expect(info.adjust).toBe("exact");
+    // Grafik satu seri tidak punya legenda; warna seri saja yang harus tetap di cetakan.
+    expect(info.legendCount).toBe(0);
 
     await area.screenshot({ path: testInfo.outputPath(`cetak-grafik-${gaya}.png`) });
     if (browserName === "chromium") {
