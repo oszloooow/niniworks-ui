@@ -3,7 +3,7 @@
 import { useEffect, useId, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { releaseTopBackEntry } from "./back-close";
 import { Button } from "./button";
-import { copy } from "./copy";
+import { copy, userMessage } from "./copy";
 import { Drawer, Modal } from "./overlay";
 
 /**
@@ -86,7 +86,7 @@ export function FormOverlay({
       await onSubmit();
       ok = true;
     } catch (err) {
-      setError((err instanceof Error && err.message) || "Gagal menyimpan. Coba lagi.");
+      setError(userMessage(err, copy.saveFailed));
     }
     // Riwayat mundur dulu; `onClose` boleh langsung pindah halaman (router.push).
     if (ok) await releaseTopBackEntry();

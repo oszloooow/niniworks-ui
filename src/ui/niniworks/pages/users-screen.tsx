@@ -1,5 +1,6 @@
 "use client";
 
+import { copy, userMessage } from "../copy";
 import { useMemo, useState } from "react";
 import { UserPlus } from "lucide-react";
 import { Badge } from "../badge";
@@ -131,7 +132,7 @@ export function UsersScreen({
                         await onSetActive(r.id, true);
                         toast({ title: "Akun diaktifkan", description: r.name });
                       } catch (e) {
-                        toast({ title: "Gagal mengaktifkan akun", description: e instanceof Error ? e.message : undefined, tone: "danger" });
+                        toast({ title: "Gagal mengaktifkan akun", description: userMessage(e, copy.actionFailed), tone: "danger" });
                       }
                     }}
                   >

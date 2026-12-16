@@ -2,13 +2,14 @@
 
 import { useEffect, useId, useRef, useState } from "react";
 import { Button } from "./button";
-import { copy } from "./copy";
+import { copy, userMessage } from "./copy";
 import { Modal } from "./overlay";
 
 /**
  * Konfirmasi untuk hapus atau void, menyebut nama datanya. Selama `onConfirm` berjalan
  * dialog terkunci. Berhasil: `onClose` dipanggil. Gagal (lempar error): tetap terbuka
- * dan `message` error itu ditampilkan, jadi tulis dalam bahasa pengguna.
+ * dengan pesannya bila ditulis untuk pengguna (`UserError`, atau Error pendek tanpa istilah teknis);
+ * galat teknis diganti `copy.actionFailed`.
  */
 export function ConfirmDialog({
   open,
@@ -55,7 +56,7 @@ export function ConfirmDialog({
       await onConfirm();
       ok = true;
     } catch (e) {
-      setError((e instanceof Error && e.message) || "Gagal diproses. Coba lagi.");
+      setError(userMessage(e, copy.actionFailed));
     }
     running.current = false;
     setBusy(false);

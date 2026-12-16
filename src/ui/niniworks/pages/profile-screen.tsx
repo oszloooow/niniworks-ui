@@ -1,5 +1,6 @@
 "use client";
 
+import { copy, userMessage } from "../copy";
 import { useRef, useState, type FormEvent } from "react";
 import type { AuthClient } from "../auth/client";
 import { ChangePasswordForm } from "../auth/change-password-form";
@@ -42,7 +43,7 @@ export function ProfileScreen({
       await onSaveName(name.trim());
       toast({ title: "Profil disimpan" });
     } catch (err) {
-      setFailure((err instanceof Error && err.message) || "Gagal menyimpan. Coba lagi.");
+      setFailure(userMessage(err, copy.saveFailed));
     }
     running.current = false;
     setBusy(false);

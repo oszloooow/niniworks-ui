@@ -94,6 +94,15 @@ describe("BrandFooter visibility", () => {
     expect(shouldShowBrandFooter("app.ptrinjani.co.id", "auto")).toBe(false);
   });
 
+  it("huruf besar dan titik akhir (FQDN) dikenali; domain tiruan tidak", () => {
+    expect(shouldShowBrandFooter("RINJANI.NINIWORKS.COM", "auto")).toBe(true);
+    expect(shouldShowBrandFooter("rinjani.niniworks.com.", "auto")).toBe(true);
+    expect(shouldShowBrandFooter("niniworks.com.", "auto")).toBe(true);
+    expect(shouldShowBrandFooter("evilniniworks.com", "auto")).toBe(false);
+    expect(shouldShowBrandFooter("niniworks.com.evil.id", "auto")).toBe(false);
+    expect(shouldShowBrandFooter("app.ptrinjani.co.id.", "auto")).toBe(false);
+  });
+
   it("respects explicit never / always overrides", () => {
     expect(shouldShowBrandFooter("rinjani.niniworks.com", "never")).toBe(false);
     expect(shouldShowBrandFooter("app.ptrinjani.co.id", "always")).toBe(true);

@@ -67,6 +67,8 @@ export default function PerilakuPage() {
     setSaves((n) => n + 1);
     await new Promise((r) => setTimeout(r, 300));
     if (nama === "gagal") throw new Error("Gagal menyimpan. Periksa koneksi, lalu coba lagi.");
+    // Galat pemrograman: pesannya tidak boleh sampai ke pengguna.
+    if (nama === "teknis") throw new TypeError("Cannot read properties of undefined (reading 'id')");
     toast({ title: "Pengguna disimpan" });
   }
 

@@ -54,11 +54,27 @@ export function releaseTopBackEntry(): Promise<void> {
   if (!entry || !state?.nwOverlay || entry.loc !== here()) return Promise.resolve();
   stack.pop();
   return new Promise((resolve) => {
-    waiting.push(resolve);
+    // Browser bisa tidak pernah mengirim popstate (mis. navigasi lain sedang berjalan). Jangan
+    // menggantung form selamanya: sesudah batas waktu lanjutkan, dan popstate yang terlambat
+    // tidak lagi ditelan sebagai mundur buatan sendiri.
+    const done = () => {
+      clearTimeout(timer);
+      resolve();
+    };
+    const timer = setTimeout(() => {
+      const i = waiting.indexOf(done);
+      if (i < 0) return;
+      waiting.splice(i, 1);
+      skip = Math.max(0, skip - 1);
+      resolve();
+    }, RELEASE_TIMEOUT_MS);
+    waiting.push(done);
     skip += 1;
     window.history.back();
   });
 }
+
+const RELEASE_TIMEOUT_MS = 1000;
 
 function onPopState(e: PopStateEvent) {
   if (skip > 0) {

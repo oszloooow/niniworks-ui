@@ -1,5 +1,6 @@
 "use client";
 
+import { copy, userMessage } from "../copy";
 import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { Button } from "../button";
 import { PageHeader } from "../card";
@@ -71,7 +72,7 @@ export function SettingsScreen({
       await onSave({ name: name.trim(), address: address.trim(), logo });
       toast({ title: "Pengaturan disimpan" });
     } catch (err) {
-      setFailure((err instanceof Error && err.message) || "Gagal menyimpan. Coba lagi.");
+      setFailure(userMessage(err, copy.saveFailed));
     }
     running.current = false;
     setBusy(false);

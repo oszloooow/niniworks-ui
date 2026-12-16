@@ -179,6 +179,31 @@ for (const gaya of ["pro", "fun"] as const) {
   });
 }
 
+test("komponen umpan balik di gaya fun: form, konfirmasi buang, toast, keadaan gagal", async ({ page }) => {
+  await open(page, "/perilaku/", "fun");
+  await page.getByRole("button", { name: "Toast gagal" }).click();
+  const toast = page.locator("[data-toast]").first();
+  expect(await css(toast, ["border-top-color"])).toEqual({ "border-top-color": INK });
+  // Ditutup dulu: toast yang pindah ke dalam dialog (top layer) terhitung "di luar wadah" dialog oleh layoutProblems.
+  await toast.getByRole("button", { name: "Tutup" }).click();
+  await page.getByRole("button", { name: "Simulasi gagal" }).click();
+  await expect(page.getByRole("alert").filter({ hasText: "Periksa koneksi internet" })).toBeVisible();
+  await page.getByRole("button", { name: "Tambah pengguna" }).click();
+  const form = page.getByRole("dialog", { name: "Tambah pengguna" });
+  await form.getByLabel("Nama").fill("Budi");
+  await page.keyboard.press("Escape");
+  const ask = page.getByRole("alertdialog", { name: "Buang perubahan?" });
+  await expect(ask).toBeVisible();
+  expect(await css(ask, ["border-top-color", "background-color"])).toEqual({ "border-top-color": INK, "background-color": PAPER });
+  // Tombol utama di gaya fun tetap berbayangan aksen di dalam dialog.
+  const save = form.getByRole("button", { name: "Simpan" });
+  expect((await css(save, ["box-shadow"]))["box-shadow"]).toContain("4px 4px 0px");
+  for (const width of [320, 1280]) {
+    await page.setViewportSize({ width, height: 800 });
+    expect(await layoutProblems(page), `${width}px`).toEqual([]);
+  }
+});
+
 test("aksen klien tetap cukup satu variabel", async ({ page }) => {
   await open(page, "/tokens/", "pro");
   await page.evaluate(() => document.documentElement.style.setProperty("--nw-accent", "#2563eb"));

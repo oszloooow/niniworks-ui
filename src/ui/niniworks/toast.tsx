@@ -35,6 +35,9 @@ interface ToastApi {
   toast: (t: { title: string; description?: string; tone?: Tone; action?: ToastAction }) => void;
 }
 
+/** Pintasan papan ketik ke toast terbaru: Alt+T (Option+T di Mac; dicocokkan lewat kode tombol). */
+const TOAST_HOTKEY_CODE = "KeyT";
+
 /** Berhasil hilang sendiri; gagal tetap sampai ditutup. */
 const AUTO_HIDE_MS = 4000;
 const MAX_TOASTS = 3;
@@ -203,10 +206,27 @@ function ToastLayer({
     if (!el.matches(":popover-open")) el.showPopover();
   }, []);
 
+  // Alt+T: lompat ke toast terbaru (tombol aksinya atau Tutup) tanpa menelusuri seluruh halaman.
+  // Escape menutup toast yang sedang difokus.
+  useEffect(() => {
+    function onKey(e: KeyboardEvent) {
+      if (!e.altKey || e.ctrlKey || e.metaKey || e.code !== TOAST_HOTKEY_CODE) return;
+      const toasts = ref.current?.querySelectorAll<HTMLElement>("[data-toast]");
+      const target = toasts?.[toasts.length - 1]?.querySelector<HTMLElement>("button");
+      if (!target) return;
+      e.preventDefault();
+      target.focus();
+    }
+    document.addEventListener("keydown", onKey);
+    return () => document.removeEventListener("keydown", onKey);
+  }, []);
+
   return (
     <div
       ref={ref}
       popover="manual"
+      role="region"
+      aria-label="Pemberitahuan (Alt+T)"
       className="pointer-events-none fixed inset-x-0 top-3 m-0 flex w-full flex-col items-center gap-2 overflow-visible border-0 bg-transparent p-0 px-4 text-ink md:inset-x-auto md:left-auto md:right-4 md:top-4 md:w-96 md:max-w-[calc(100vw-2rem)] md:items-stretch md:px-0"
     >
       {items.map((t) => {

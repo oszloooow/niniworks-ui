@@ -438,3 +438,39 @@ test("close paksa saat konfirmasi buang tampil mempertahankan konfirmasi (N4)", 
   await expect(form).toBeVisible();
   await expect(discard(page)).toBeVisible();
 });
+
+test("galat teknis saat simpan diganti pesan baku, bukan pesan mentah", async ({ page }) => {
+  await open(page, "/perilaku/");
+  await page.getByRole("button", { name: "Tambah pengguna" }).click();
+  const form = page.getByRole("dialog", { name: "Tambah pengguna" });
+  await form.getByLabel("Nama").fill("teknis");
+  await form.getByRole("button", { name: "Simpan" }).click();
+  await expect(form.getByRole("alert")).toHaveText("Gagal menyimpan. Periksa koneksi lalu coba lagi.");
+  await expect(form).not.toContainText("Cannot read");
+});
+
+test("Alt+T melompat ke toast terbaru; Escape menutupnya", async ({ page }) => {
+  await open(page, "/perilaku/");
+  await page.getByRole("button", { name: "Toast gagal" }).click();
+  const t = page.locator("[data-toast]").filter({ hasText: "Gagal menyimpan transaksi" });
+  await expect(t).toBeVisible();
+  await expect(page.getByRole("region", { name: /Pemberitahuan/ })).toBeAttached();
+  await page.keyboard.press("Alt+KeyT");
+  await expect(t.getByRole("button", { name: "Tutup" })).toBeFocused();
+  await page.keyboard.press("Escape");
+  await expect(t).toBeHidden();
+});
+
+test("simpan tidak menggantung bila browser tidak pernah mengirim popstate", async ({ page }) => {
+  await open(page, "/perilaku/");
+  await page.getByRole("button", { name: "Tambah pengguna" }).click();
+  const form = page.getByRole("dialog", { name: "Tambah pengguna" });
+  await form.getByLabel("Nama").fill("Budi");
+  // history.back() yang tidak berbuat apa-apa: popstate tidak pernah datang.
+  await page.evaluate(() => {
+    window.history.back = () => {};
+  });
+  await form.getByRole("button", { name: "Simpan" }).click();
+  await expect(form).toBeHidden({ timeout: 3000 });
+  await expect(page.locator("[data-toast]").filter({ hasText: "Pengguna disimpan" })).toBeVisible();
+});
