@@ -17,6 +17,7 @@
  *
  *      import { toNextJsHandler } from "better-auth/next-js";
  *      import { auth } from "@/lib/nini-auth";
+import { db } from "@/lib/db";
  *      export const { GET, POST } = toNextJsHandler(auth);
  *
  * Sambungkan ke layar. Berkas "use server" hanya boleh mengekspor fungsi async, jadi adaptornya ada
@@ -54,12 +55,14 @@
  * `setAccountActive` di bawah, yang mengambil pelaku dari sesi (bukan dari kiriman klien).
  */
 import { headers } from "next/headers";
+import { sql } from "drizzle-orm";
 import { redirect } from "next/navigation";
 import type { AuthResult } from "@/ui/niniworks/auth/client";
 import { createAccount, createFlows, setActive } from "@/ui/niniworks/auth/server/flows";
 import { createAdminActions } from "@/ui/niniworks/auth/server/admin-actions";
 import type { ManagedUser } from "@/ui/niniworks/auth/permissions";
 import { auth } from "@/lib/nini-auth";
+import { db } from "@/lib/db";
 import { ROLE_RANK } from "@/lib/auth-core";
 
 const flows = createFlows(auth);
@@ -129,6 +132,14 @@ const admin = createAdminActions({
   create: (data) => createAccount(auth, data),
   setActive: (id, active) => setActive(auth, id, active),
   roleRank: ROLE_RANK,
+  // Kunci antarproses: semua proses/server yang memakai database ini menonaktifkan akun satu per
+  // satu, jadi dua admin tidak bisa saling menonaktifkan bersamaan. Kunci lepas saat transaksi
+  // selesai. Butuh pool >= 2 koneksi (transaksi memegang satu, Better Auth memakai yang lain).
+  lock: (job) =>
+    db.transaction(async (tx) => {
+      await tx.execute(sql`select pg_advisory_xact_lock(hashtext('niniworks:admin-status'))`);
+      return job();
+    }),
 });
 
 /** Undang pengguna baru. Hanya admin aktif, dan hanya untuk peran setara atau di bawah perannya. */
@@ -138,8 +149,7 @@ export async function inviteUser(data: { name: string; email?: string; username?
 
 /**
  * Aktifkan atau nonaktifkan akun. Menonaktifkan: tidak untuk diri sendiri dan admin aktif terakhir.
- * Batas: antrean dan pemeriksaan ulang hanya berlaku dalam satu proses; untuk banyak proses
- * pakai transaksi database dengan kunci baris (lihat admin-actions.ts).
+ * Antarproses dijaga kunci advisory Postgres (`lock` di atas); lihat admin-actions.ts.
  */
 export async function setAccountActive(userId: string, active: boolean): Promise<void> {
   return admin.setAccountActive(userId, active);
