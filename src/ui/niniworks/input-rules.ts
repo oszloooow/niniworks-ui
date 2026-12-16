@@ -17,9 +17,14 @@ export function parseMoney(raw: string, opts?: { allowNegative?: boolean }): num
 
 /**
  * "1.234,5" -> 1234.5. Tanpa koma, satu titik dibaca desimal ("1.5"), kecuali
- * berpola ribuan ("1.500"). Tidak menerima minus. null jika kosong.
+ * berpola ribuan ("1.500"). Minus di depan hanya dihitung bila `allowNegative`. null jika kosong.
  */
-export function parseDecimal(raw: string): number | null {
+export function parseDecimal(raw: string, opts?: { allowNegative?: boolean }): number | null {
+  const value = parseUnsignedDecimal(raw);
+  return value !== null && value !== 0 && opts?.allowNegative && /^\D*-/.test(raw) ? -value : value;
+}
+
+function parseUnsignedDecimal(raw: string): number | null {
   let parts = raw.split(",");
   if (parts.length === 1) {
     const titik = raw.split(".");
@@ -49,4 +54,34 @@ export function normalizePhone(s: string): string | null {
 /** Ambil 6 angka pertama, supaya tempelan "12 34-56" tetap masuk. */
 export function sanitizeOtp(s: string): string {
   return s.replace(/\D/g, "").slice(0, 6);
+}
+
+/**
+ * Saring ketikan isian angka: hanya angka, titik, koma, dan (bila boleh) satu minus di depan.
+ * Kursor digeser sebanyak karakter yang dibuang di depannya, supaya tidak melompat ke akhir.
+ */
+export function sanitizeNumberTyping(raw: string, caret: number, allowNegative: boolean): { text: string; caret: number } {
+  const keep = (s: string, start: boolean) => {
+    const body = s.replace(/[^\d.,]/g, "");
+    return allowNegative && start && /^\s*-/.test(s) ? `-${body}` : body;
+  };
+  return { text: keep(raw, true), caret: keep(raw.slice(0, caret), true).length };
+}
+
+/** Posisi kursor di `to` yang berada sesudah jumlah angka (dan koma/minus) yang sama seperti di `from`. */
+export function caretAtSameDigit(from: string, caret: number, to: string): number {
+  const significant = (ch: string) => ch !== ".";
+  let want = 0;
+  for (const ch of from.slice(0, caret)) if (significant(ch)) want++;
+  if (want === 0) return 0;
+  let seen = 0;
+  for (let i = 0; i < to.length; i++) {
+    if (significant(to[i]) && ++seen === want) return i + 1;
+  }
+  return to.length;
+}
+
+/** Balik tanda teks isian: "1500" <-> "-1500"; kosong menjadi "-" supaya angka bisa diketik sesudahnya. */
+export function toggleSign(text: string): string {
+  return text.startsWith("-") ? text.slice(1) : `-${text}`;
 }

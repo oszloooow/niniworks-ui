@@ -83,3 +83,83 @@ test("nominal: format Inggris, diketik satu per satu maupun ditempel", async ({ 
     }
   }
 });
+
+test.describe("isian angka: minus, tombol tanda, kursor", () => {
+  test.beforeEach(async ({ page }) => {
+    await page.goto("/perilaku/angka/");
+    await expect(page.getByText("Developed by Niniworks").first()).toBeAttached();
+  });
+  // End di WebKit macOS tidak memindah kursor; taruh kursor di akhir lewat DOM.
+  const keEnd = (el: import("@playwright/test").Locator) =>
+    el.evaluate((node: HTMLInputElement) => node.setSelectionRange(node.value.length, node.value.length));
+  const nilai = async (page: import("@playwright/test").Page) =>
+    JSON.parse((await page.getByTestId("nilai").textContent()) ?? "{}");
+
+  test("nilai negatif tanpa allowNegative tidak dibalik diam-diam saat diedit", async ({ page }) => {
+    const saldo = page.getByRole("textbox", { name: "Saldo lama" });
+    await saldo.focus();
+    await expect(saldo).toHaveValue("-25000");
+    await keEnd(saldo);
+    await saldo.press("Backspace");
+    expect((await nilai(page)).saldo).toBe(-2500);
+    await saldo.blur();
+    await expect(saldo).not.toHaveValue(/^2/);
+    // Tanpa allowNegative tidak ada tombol tanda.
+    await expect(page.getByRole("button", { name: "Ubah tanda plus/minus" })).toHaveCount(2);
+  });
+
+  test("tombol ± membalik tanda tanpa papan ketik minus (iPhone)", async ({ page }) => {
+    const selisih = page.getByRole("textbox", { name: "Selisih kas" });
+    const tanda = page.getByRole("button", { name: "Ubah tanda plus/minus" }).first();
+    await tanda.click();
+    await expect(selisih).toBeFocused();
+    await page.keyboard.type("5000");
+    expect((await nilai(page)).selisih).toBe(-5000);
+    await tanda.click();
+    expect((await nilai(page)).selisih).toBe(5000);
+    await tanda.click();
+    await selisih.blur();
+    expect((await nilai(page)).selisih).toBe(-5000);
+    await expect(selisih).toHaveValue("-5.000");
+
+    const koreksi = page.getByRole("textbox", { name: "Koreksi stok" });
+    await koreksi.pressSequentially("2,5");
+    await page.getByRole("button", { name: "Ubah tanda plus/minus" }).nth(1).click();
+    expect((await nilai(page)).koreksi).toBe(-2.5);
+    await expect(koreksi).toHaveValue("-2,5");
+  });
+
+  test("kursor tidak melompat ke akhir saat karakter dibuang atau format berganti", async ({ page }) => {
+    const selisih = page.getByRole("textbox", { name: "Selisih kas" });
+    await selisih.pressSequentially("1500");
+    await selisih.press("ArrowLeft");
+    await selisih.press("ArrowLeft");
+    await page.keyboard.type("x"); // dibuang
+    await page.keyboard.type("9");
+    await expect(selisih).toHaveValue("15900");
+
+    // Fokus ulang dari format "15.900": kursor tetap sesudah angka yang sama.
+    await selisih.blur();
+    await expect(selisih).toHaveValue("15.900");
+    // Klik tepat sesudah "15." seperti pengguna (posisi x diukur dari font isian).
+    const x = await selisih.evaluate((el: HTMLInputElement) => {
+      const style = getComputedStyle(el);
+      const ctx = document.createElement("canvas").getContext("2d")!;
+      ctx.font = `${style.fontWeight} ${style.fontSize} ${style.fontFamily}`;
+      return parseFloat(style.paddingLeft) + parseFloat(style.borderLeftWidth) + ctx.measureText("15.").width;
+    });
+    await selisih.click({ position: { x, y: 22 } });
+    await page.keyboard.type("7");
+    await expect(selisih).toHaveValue("157900");
+  });
+
+  test("desimal lebih dari 6 angka tidak dibulatkan saat diedit", async ({ page }) => {
+    const berat = page.getByRole("textbox", { name: "Berat presisi" });
+    await expect(berat).toHaveValue("1,123457");
+    await berat.focus();
+    await expect(berat).toHaveValue("1,1234567");
+    await keEnd(berat);
+    await page.keyboard.type("8");
+    expect((await nilai(page)).berat).toBe(1.12345678);
+  });
+});

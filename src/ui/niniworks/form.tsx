@@ -2,6 +2,8 @@
 
 import {
   useId,
+  useLayoutEffect,
+  useRef,
   useState,
   type InputHTMLAttributes,
   type ReactNode,
@@ -9,10 +11,10 @@ import {
   type TextareaHTMLAttributes,
 } from "react";
 import { flushSync } from "react-dom";
-import { ChevronDown, Search, X } from "lucide-react";
+import { Check, ChevronDown, Search, X } from "lucide-react";
 import { cn } from "./cn";
 import { formatAngka } from "./format";
-import { parseDecimal, parseMoney } from "./input-rules";
+import { caretAtSameDigit, parseDecimal, parseMoney, sanitizeNumberTyping, toggleSign } from "./input-rules";
 
 export const control =
   "block w-full min-h-11 rounded-control border-[1.5px] border-line-strong bg-surface px-4 py-2.5 text-base text-ink placeholder:text-ink-subtle transition-shadow md:text-sm focus:border-accent focus:outline-none focus:ring-4 focus:ring-accent/20 disabled:bg-canvas disabled:text-ink-subtle aria-[invalid=true]:border-danger aria-[invalid=true]:ring-danger/15";
@@ -205,6 +207,8 @@ interface NumberFieldProps extends FieldMeta {
 /**
  * Angka polos saat fokus, format id-ID saat blur. Selama fokus, ketikan disimpan
  * apa adanya supaya koma tidak hilang sebelum angka di belakangnya diketik.
+ * Nilai negatif dari induk tidak pernah dibalik diam-diam jadi positif saat diedit, walau
+ * `allowNegative` mati. Dengan `allowNegative`, tombol ± tampil (papan angka iPhone tanpa minus).
  */
 function NumberField({
   value,
@@ -221,9 +225,10 @@ function NumberField({
   allowNegative,
   prefix,
   className,
+  disabled,
   ...props
 }: NumberFieldProps & {
-  parse: (raw: string) => number | null;
+  parse: (raw: string, allowNegative: boolean) => number | null;
   plain: (value: number) => string;
   format: (value: number) => string;
   allowNegative?: boolean;
@@ -235,11 +240,32 @@ function NumberField({
   const fid = id ?? auto;
   const [focused, setFocused] = useState(false);
   const [draft, setDraft] = useState<string | null>(null);
+  const inputRef = useRef<HTMLInputElement>(null);
+  const caret = useRef<number | null>(null);
+  // Minus boleh diketik bila diizinkan, atau bila nilainya memang sudah negatif.
+  const negative = Boolean(allowNegative) || (value !== null && value < 0);
+  const read = (raw: string) => parse(raw, negative);
 
   let shown = "";
   // Ketikan dipakai hanya selama masih cocok dengan nilai dari induk.
-  if (focused && draft !== null && parse(draft) === value) shown = draft;
+  if (focused && draft !== null && read(draft) === value) shown = draft;
   else if (value !== null) shown = focused ? plain(value) : format(value);
+
+  // Teks yang ditulis ulang (karakter dibuang, format berganti) memindahkan kursor ke akhir;
+  // kembalikan ke posisi yang dicatat.
+  useLayoutEffect(() => {
+    const el = inputRef.current;
+    if (caret.current === null || !el || document.activeElement !== el) return;
+    const at = Math.min(caret.current, el.value.length);
+    caret.current = null;
+    el.setSelectionRange(at, at);
+  });
+
+  function edit(next: string, at: number) {
+    caret.current = at;
+    setDraft(next);
+    onValueChange(read(next));
+  }
 
   return (
     <FieldShell
@@ -253,31 +279,67 @@ function NumberField({
       <div className="relative">
         {prefix}
         <input
+          ref={inputRef}
           id={fid}
           autoComplete="off"
           required={required}
+          disabled={disabled}
           value={shown}
           onFocus={(e) => {
             const el = e.currentTarget;
+            const before = el.value;
             // Tab menyeleksi seluruh isian; seleksi itu hilang saat nilainya ditulis ulang.
-            const all = el.value !== "" && el.selectionStart === 0 && el.selectionEnd === el.value.length;
+            const all = before !== "" && el.selectionStart === 0 && el.selectionEnd === before.length;
+            const at = el.selectionStart ?? before.length;
             flushSync(() => setFocused(true));
             if (all) el.select();
+            else if (el.value !== before) {
+              // Klik di tengah "1.250.000": kursor tetap di angka yang sama pada "1250000".
+              const pos = caretAtSameDigit(before, at, el.value);
+              el.setSelectionRange(pos, pos);
+            }
           }}
           onBlur={() => {
             setFocused(false);
             setDraft(null);
           }}
           onChange={(e) => {
-            const next = e.target.value.replace(allowNegative ? /[^\d.,-]/g : /[^\d.,]/g, "");
-            setDraft(next);
-            onValueChange(parse(next));
+            const el = e.target;
+            const next = sanitizeNumberTyping(el.value, el.selectionStart ?? el.value.length, negative);
+            // Karakter yang dibuang: tulis langsung ke DOM dengan kursor di tempatnya. Kalau
+            // diserahkan ke React (state bisa sama), React menulis ulang nilai dan kursor ke akhir.
+            if (next.text !== el.value) {
+              el.value = next.text;
+              el.setSelectionRange(next.caret, next.caret);
+            }
+            edit(next.text, next.caret);
           }}
           aria-invalid={error ? true : undefined}
           aria-describedby={describedBy(fid, { hint, error })}
-          className={cn(control, "tabular-nums", className)}
+          className={cn(control, "tabular-nums", allowNegative && "pr-12", className)}
           {...props}
         />
+        {allowNegative && (
+          <button
+            type="button"
+            aria-label="Ubah tanda plus/minus"
+            title="Ubah tanda plus/minus"
+            disabled={disabled}
+            // Fokus tetap di isian, jadi papan ketik HP tidak tertutup.
+            onPointerDown={(e) => e.preventDefault()}
+            onClick={() => {
+              const el = inputRef.current;
+              const current = focused ? shown : value !== null ? plain(value) : "";
+              const next = toggleSign(current);
+              // Fokus dulu, supaya kursor bisa ditaruh di akhir sesudah teks baru tergambar.
+              el?.focus();
+              edit(next, next.length);
+            }}
+            className="absolute right-0 top-0 flex h-11 w-11 items-center justify-center rounded-control text-base font-bold text-ink-muted hover:text-ink disabled:opacity-50"
+          >
+            ±
+          </button>
+        )}
       </div>
     </FieldShell>
   );
@@ -295,7 +357,7 @@ export function MoneyInput({ allowNegative, placeholder = "0", ...props }: Money
       placeholder={placeholder}
       inputMode="numeric"
       allowNegative={allowNegative}
-      parse={(raw) => parseMoney(raw, { allowNegative })}
+      parse={(raw, negative) => parseMoney(raw, { allowNegative: negative })}
       plain={(v) => String(Math.round(v))}
       format={(v) => formatAngka(Math.round(v))}
       className="pl-11"
@@ -311,21 +373,26 @@ export function MoneyInput({ allowNegative, placeholder = "0", ...props }: Money
   );
 }
 
+// Tampilan blur dibulatkan 6 angka; saat diedit semua angka ditampilkan, jadi menyunting
+// angka lain tidak ikut membulatkan nilai yang tersimpan.
 const desimal = new Intl.NumberFormat("id-ID", { maximumFractionDigits: 6 });
 const desimalPolos = new Intl.NumberFormat("id-ID", {
-  maximumFractionDigits: 6,
+  maximumFractionDigits: 20,
   useGrouping: false,
 });
 
-export type DecimalInputProps = NumberFieldProps;
+export interface DecimalInputProps extends NumberFieldProps {
+  allowNegative?: boolean;
+}
 
 /** Input jumlah berkoma (kg, meter, jam): tampil 1.234,5. */
-export function DecimalInput(props: DecimalInputProps) {
+export function DecimalInput({ allowNegative, ...props }: DecimalInputProps) {
   return (
     <NumberField
       {...props}
       inputMode="decimal"
-      parse={parseDecimal}
+      allowNegative={allowNegative}
+      parse={(raw, negative) => parseDecimal(raw, { allowNegative: negative })}
       plain={(v) => desimalPolos.format(v)}
       format={(v) => desimal.format(v)}
     />
@@ -385,11 +452,19 @@ export function Checkbox({
         className,
       )}
     >
-      <input
-        type="checkbox"
-        className="h-5 w-5 shrink-0 rounded-md border-line-strong accent-accent-strong"
-        {...props}
-      />
+      {/* Kotak digambar sendiri: kotak bawaan browser tidak bisa diberi garis tinta 1,5px. */}
+      <span className="relative inline-flex h-5 w-5 shrink-0">
+        <input
+          type="checkbox"
+          className="peer h-5 w-5 appearance-none rounded-control border-[1.5px] border-line-strong bg-surface checked:bg-accent-strong disabled:opacity-50 aria-[invalid=true]:border-danger"
+          {...props}
+        />
+        <Check
+          aria-hidden
+          strokeWidth={3}
+          className="pointer-events-none absolute inset-0 m-auto hidden h-3.5 w-3.5 text-on-accent peer-checked:block"
+        />
+      </span>
       <span className="min-w-0">{label}</span>
     </label>
   );
