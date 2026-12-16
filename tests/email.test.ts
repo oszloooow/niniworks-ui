@@ -80,7 +80,9 @@ describe("createMailer", () => {
 
   it("menolak penerima dengan injeksi header", async () => {
     const m = createMailer({ SMTP_HOST: "127.0.0.1", SMTP_PORT: "1", SMTP_USER: "u@x.id", SMTP_PASS: "p" });
-    for (const to of ["x@y.id\r\nBcc: evil@x.id", "a@b.id, c@d.id", "<a@b.id>", "a b@c.id", "a@b.id;c@d.id", "tanpa-at", ""]) {
+    for (const to of ["x@y.id\r\nBcc: evil@x.id", "a@b.id, c@d.id", "<a@b.id>", "a b@c.id", "a@b.id;c@d.id", "tanpa-at", "",
+      // Karakter yang bisa mengubah penerima di parser alamat: titik dua (grup), kurung (komentar), NUL, U+0085, non-ASCII.
+      "grup:a@b.id", "a(x)@b.id", "a@b.id\u0000", "a@b.id\u0085", "ä@b.id", "a@b@c.id", "a@b_c.id"]) {
       expect(await m(to, mail)).toEqual(bad);
     }
   });

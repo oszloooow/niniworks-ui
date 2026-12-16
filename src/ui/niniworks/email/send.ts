@@ -14,7 +14,8 @@ export type Mailer = (
  * Hanya bila NODE_ENV (dari parameter env) persis "development", isi email
  * (termasuk kode) dicetak ke log. Kode, password, dan token tidak pernah dicatat selain itu.
  */
-const TO_RE = /^[^\s,;<>"\r\n]+@[^\s,;<>"\r\n]+$/;
+// Hanya ASCII aman: bagian lokal atom RFC 5322 tanpa titik dua, kurung, kutip, spasi, NUL, U+0085.
+const TO_RE = /^[A-Za-z0-9.!#$%&'*+/=?^_`{|}~-]+@[A-Za-z0-9.-]+$/;
 const FAIL = { sent: false, error: "Email gagal dikirim." };
 
 export function createMailer(env: Record<string, string | undefined> = process.env): Mailer {
