@@ -30,18 +30,18 @@
 
   /*
    * Warna seri grafik: urutan tetap, tidak diputar ulang, maksimal 8 (sisanya "Lainnya").
-   * Lolos uji buta warna (tests/chart-palette.test.ts). Empat warna terang di bawah 3:1
-   * terhadap putih, jadi tiap grafik wajib punya label langsung dan tampilan tabel.
+   * Lolos uji buta warna dan kontras >= 3:1 terhadap permukaan dan kanvas
+   * (tests/chart-palette.test.ts). Tiap grafik tetap wajib punya label langsung dan tampilan tabel.
    */
   --nw-series-1: #257de0;
-  --nw-series-2: #f47230;
-  --nw-series-3: #00b894;
-  --nw-series-4: #f2a600;
-  --nw-series-5: #ee7fac;
+  --nw-series-2: #ed6700;
+  --nw-series-3: #00a380;
+  --nw-series-4: #c88000;
+  --nw-series-5: #e06797;
   --nw-series-6: #008a17;
   --nw-series-7: #6a4ce2;
   --nw-series-8: #ec4647;
-  --nw-series-other: #a39a8c;
+  --nw-series-other: #988e7f;
 }
 
 @theme inline {

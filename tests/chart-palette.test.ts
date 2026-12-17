@@ -46,6 +46,15 @@ describe.each([
     expect(hex.every((h) => /^#[0-9a-f]{6}$/i.test(h))).toBe(true);
     expect(fun || hex.length === 8).toBe(true);
   });
+  it("tiap warna seri dan \"Lainnya\" >= 3:1 terhadap permukaan dan kanvas", () => {
+    const token = (name: string) => css.match(new RegExp(`--nw-${name}:\\s*(#[0-9a-fA-F]{6})`))?.[1] ?? "";
+    const lum = (h: string) => rgb(h).reduce((s, v, i) => s + v * [0.2126, 0.7152, 0.0722][i], 0);
+    for (const bg of [token("surface"), token("canvas")]) {
+      for (const h of [...hex, token("series-other")]) {
+        expect((lum(bg) + 0.05) / (lum(h) + 0.05), `${h} di ${bg}`).toBeGreaterThanOrEqual(3);
+      }
+    }
+  });
   it("pasangan bersebelahan terbedakan di protan dan deutan (>= 8)", () => {
     expect(worstAdjacent(hex, PROTAN)).toBeGreaterThanOrEqual(8);
     expect(worstAdjacent(hex, DEUTAN)).toBeGreaterThanOrEqual(8);
