@@ -57,3 +57,18 @@ test("dashboard: tanpa scroll ke samping dan tanpa error konsol di 320-2560px", 
   }
   expect(errors).toEqual([]);
 });
+
+test("dashboard: irisan donat bisa dijelajahi dengan papan ketik", async ({ page }) => {
+  await page.goto("/dashboard/");
+  const card = page.locator("section", { has: page.getByRole("heading", { name: "Penerimaan per metode bayar" }) });
+  await expect(card.getByLabel(/Jenis grafik/)).toHaveValue("donut");
+  const chart = card.locator(".recharts-wrapper svg").first();
+  await chart.focus();
+  await expect(chart).toBeFocused();
+  await page.keyboard.press("ArrowRight");
+  const tip = card.locator(".recharts-tooltip-wrapper");
+  await expect(tip).toContainText("Rp");
+  const first = await tip.textContent();
+  await page.keyboard.press("ArrowRight");
+  await expect(tip).not.toHaveText(first ?? "");
+});

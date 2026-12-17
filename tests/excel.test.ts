@@ -1,3 +1,4 @@
+import { formatRupiah, formatTanggalWaktu } from "@/ui/niniworks/format";
 import { describe, expect, it } from "vitest";
 import ExcelJS from "exceljs";
 import {
@@ -164,6 +165,28 @@ describe("perbaikan tinjauan", () => {
     const s = headerRowOf(ws) + 1;
     const day = (i: number) => (ws.getRow(s + i).getCell(1).value as Date).toISOString().slice(0, 10);
     expect([0, 1, 2, 3].map(day)).toEqual(["2026-12-03", "2026-12-04", "2026-12-03", "2026-12-04"]);
+  });
+
+  it("tanggal berjam tanpa zona dibaca sebagai WIB, apa pun zona mesin", async () => {
+    const tz = process.env.TZ;
+    process.env.TZ = "America/Los_Angeles";
+    try {
+      // 23:30 WIB tanggal 3; dibaca sebagai jam lokal Los Angeles akan menjadi tanggal 4 WIB.
+      const ws = await read(await buildWorkbook({ ...base, rows: [{ tanggal: "2026-12-03T23:30:00" }, { tanggal: "2026-12-03 06:00" }] }));
+      const s = headerRowOf(ws) + 1;
+      const day = (i: number) => (ws.getRow(s + i).getCell(1).value as Date).toISOString().slice(0, 10);
+      expect([0, 1].map(day)).toEqual(["2026-12-03", "2026-12-03"]);
+      expect(formatTanggalWaktu("2026-12-03T23:30:00")).toBe(formatTanggalWaktu("2026-12-03T23:30:00+07:00"));
+    } finally {
+      if (tz === undefined) delete process.env.TZ;
+      else process.env.TZ = tz;
+    }
+  });
+
+  it("formatRupiah membulatkan setengah menjauhi nol, simetris untuk negatif", () => {
+    expect(formatRupiah(1.5)).toBe("Rp 2");
+    expect(formatRupiah(-1.5)).toBe("-Rp 2");
+    expect(formatRupiah(-0.4)).toBe("Rp 0");
   });
 
   it("angka asli di kolom teks tetap angka; teks angka polos tidak diberi petik", async () => {

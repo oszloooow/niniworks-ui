@@ -1,4 +1,4 @@
-import { formatTanggal, formatTanggalWaktu } from "../format";
+import { formatTanggal, formatTanggalWaktu, toDateWib } from "../format";
 import type { Period } from "../chart/chart-rules";
 
 /**
@@ -94,7 +94,7 @@ function toDate(v: unknown): Date | null {
     const d = new Date(`${v}T00:00:00Z`);
     return Number.isNaN(d.getTime()) ? null : d;
   }
-  const d = v instanceof Date ? v : typeof v === "string" || typeof v === "number" ? new Date(v) : null;
+  const d = v instanceof Date || typeof v === "string" || typeof v === "number" ? toDateWib(v) : null;
   if (!d || Number.isNaN(d.getTime())) return null;
   const w = new Date(d.getTime() + 7 * 3600_000);
   return new Date(Date.UTC(w.getUTCFullYear(), w.getUTCMonth(), w.getUTCDate()));
