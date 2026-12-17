@@ -21,6 +21,7 @@ describe("renderEmail", () => {
     const m = renderEmail("invite", {
       appName: "A&B <b>",
       name: "<img src=x>",
+      // nini-ignore: data uji escaping HTML (& dan "), bukan token sungguhan
       url: "https://x.id/buat-password?token=a&b=\"c\"",
       logoUrl: "https://x.id/l.png\" onerror=\"1",
     });
@@ -54,6 +55,7 @@ describe("renderEmail", () => {
 });
 
 describe("createMailer", () => {
+  // nini-ignore: data uji isi email, bukan token sungguhan
   const mail = renderEmail("reset-otp", { appName: "Toko", otp: "123456", url: "https://x.id/r?token=SECRETTOKEN" });
   const bad = { sent: false, error: "Email gagal dikirim." };
 

@@ -26,6 +26,13 @@ import {
 const INSTALL_CMD =
   "npx shadcn@latest add https://template.niniworks.com/r/niniworks-base.json";
 
+const CONTOH_AKSEN = [
+  ":root {",
+  // nini-ignore: teks contoh CSS yang ditampilkan ke pembaca, bukan warna yang dipakai
+  "  --nw-accent: #059669; /* cukup 1 variabel */",
+  "}",
+].join("\n");
+
 export default function HomePage() {
   const { toast } = useToast();
   const [copied, setCopied] = useState(false);
@@ -130,9 +137,7 @@ export default function HomePage() {
             description="Coba klik bulatan warna di pojok kanan atas untuk melihat semua tombol, fokus, dan menu aktif berubah serentak."
           />
           <pre className="overflow-x-hidden whitespace-pre-wrap break-words rounded-control border border-line bg-canvas p-3.5 font-mono text-xs text-ink">
-{`:root {
-  --nw-accent: #059669; /* cukup 1 variabel */
-}`}
+{CONTOH_AKSEN}
           </pre>
         </Card>
       </div>

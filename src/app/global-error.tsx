@@ -9,6 +9,7 @@ export default function GlobalError({ error, reset }: { error: Error & { digest?
         <h1>Terjadi kesalahan</h1>
         <p>Halaman gagal dimuat. Coba lagi, atau muat ulang halaman ini.</p>
         {error.digest && <p>Kode rujukan: {error.digest}</p>}
+        {/* nini-ignore: global-error menggantikan layout akar, CSS kit tidak termuat */}
         <button type="button" onClick={reset} style={{ minHeight: 44, padding: "0 1rem" }}>
           Coba lagi
         </button>

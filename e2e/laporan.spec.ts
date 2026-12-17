@@ -101,9 +101,10 @@ for (const gaya of ["pro", "fun"] as const) {
         statColor: cs(stat).color,
       };
     });
-    expect(info.bodyBg).toBe("rgb(255, 255, 255)");
+    expect(info.bodyBg).toBe("rgb(255, 255, 255)"); // nini-ignore: nilai computed style yang diharapkan saat cetak
     expect(info.cardShadows.every((x) => x === "none")).toBe(true);
-    expect(info.cardBgs.every((x) => x === "rgb(255, 255, 255)")).toBe(true);
+    expect(info.cardBgs.every((x) => x === "rgb(255, 255, 255)")).toBe(true); // nini-ignore: nilai computed style yang diharapkan saat cetak
+    // nini-ignore: nilai computed style yang diharapkan saat cetak
     expect(info.seriesStroke).toBe("rgb(37, 125, 224)"); // --nw-series-1 tetap
     expect(info.adjust).toBe("exact");
     // Grafik satu seri tidak punya legenda; warna seri saja yang harus tetap di cetakan.

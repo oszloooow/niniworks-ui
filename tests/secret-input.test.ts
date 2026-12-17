@@ -6,7 +6,9 @@ import { OtpInput, PasswordInput } from "../src/ui/niniworks/secret-input";
 describe("PasswordInput", () => {
   it("tersembunyi secara default, tombol mata bukan submit dan seluas 44px", () => {
     const html = renderToStaticMarkup(createElement(PasswordInput, { label: "Password" }));
+    // nini-ignore: asersi atas HTML hasil render PasswordInput, bukan input buatan sendiri
     expect(html).toContain('type="password"');
+    // nini-ignore: asersi atas HTML hasil render PasswordInput, bukan tombol buatan sendiri
     expect(html).toMatch(/<button type="button"[^>]*aria-label="Tampilkan password"/);
     expect(html).toMatch(/<button[^>]*class="[^"]*\bh-11 w-11\b/);
   });
@@ -18,6 +20,7 @@ describe("OtpInput", () => {
 
   it("satu isian angka dengan autofill kode, tanpa maxLength", () => {
     const html = render({});
+    // nini-ignore: menghitung elemen input pada HTML hasil render, bukan input buatan sendiri
     expect(html.match(/<input/g)).toHaveLength(1);
     expect(html).toContain('inputMode="numeric"');
     expect(html).toContain('autoComplete="one-time-code"');

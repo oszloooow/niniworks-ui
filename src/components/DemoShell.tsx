@@ -19,9 +19,13 @@ import { Modal, type ShellProfile } from "@/ui/niniworks/overlay";
 import { useToast } from "@/ui/niniworks/toast";
 
 const ACCENTS = [
+  // nini-ignore: demo ganti aksen menulis --nw-accent, butuh nilai warna mentah
   { name: "Niniworks", hex: "#ff6a00" },
+  // nini-ignore: demo ganti aksen menulis --nw-accent, butuh nilai warna mentah
   { name: "Emerald", hex: "#059669" },
+  // nini-ignore: demo ganti aksen menulis --nw-accent, butuh nilai warna mentah
   { name: "Biru", hex: "#2563eb" },
+  // nini-ignore: demo ganti aksen menulis --nw-accent, butuh nilai warna mentah
   { name: "Indigo", hex: "#4f46e5" },
 ];
 
@@ -99,6 +103,7 @@ export function DemoShell({
   profile?: ShellProfile;
   pageTitle?: string;
 }) {
+  // nini-ignore: demo ganti aksen menulis --nw-accent, butuh nilai warna mentah
   const [accent, setAccent] = useState("#ff6a00");
   const [changingPassword, setChangingPassword] = useState(false);
   const { toast } = useToast();
@@ -132,6 +137,7 @@ export function DemoShell({
             Aksen:
           </span>
           {ACCENTS.map((a) => (
+            // nini-ignore: bulatan contoh warna 20px khusus demo, bukan tombol aksi aplikasi
             <button
               key={a.hex}
               type="button"

@@ -2,12 +2,12 @@ import { expect, test, type Locator, type Page } from "@playwright/test";
 import { layoutProblems } from "./checks";
 
 /** Nilai dari spec §5 (Visual dan dua gaya). */
-const INK = "rgb(31, 26, 20)";
-const PAPER = "rgb(251, 248, 243)";
-const ACCENT = "rgb(255, 106, 0)";
-const BUTTON = "rgb(194, 65, 12)";
-const WHITE = "rgb(255, 255, 255)";
-const FUN_TINT = "rgb(255, 230, 210)";
+const INK = "rgb(31, 26, 20)"; // nini-ignore: nilai computed style yang diharapkan dari token
+const PAPER = "rgb(251, 248, 243)"; // nini-ignore: nilai computed style yang diharapkan dari token
+const ACCENT = "rgb(255, 106, 0)"; // nini-ignore: nilai computed style yang diharapkan dari token
+const BUTTON = "rgb(194, 65, 12)"; // nini-ignore: nilai computed style yang diharapkan dari token
+const WHITE = "rgb(255, 255, 255)"; // nini-ignore: nilai computed style yang diharapkan dari token
+const FUN_TINT = "rgb(255, 230, 210)"; // nini-ignore: nilai computed style yang diharapkan dari token
 const FUN_SHADOW = `${INK} 0px 3px 0px 0px`;
 
 async function open(page: Page, path: string, gaya: "pro" | "fun") {
@@ -206,6 +206,7 @@ test("komponen umpan balik di gaya fun: form, konfirmasi buang, toast, keadaan g
 
 test("aksen klien tetap cukup satu variabel", async ({ page }) => {
   await open(page, "/tokens/", "pro");
+  // nini-ignore: uji bahwa gaya mengikuti penggantian variabel warna
   await page.evaluate(() => document.documentElement.style.setProperty("--nw-accent", "#2563eb"));
   const style = await css(primary(page), ["background-color"]);
   expect(style["background-color"]).not.toBe(BUTTON);
@@ -377,7 +378,9 @@ for (const gaya of ["pro", "fun"] as const) {
     test("warna teks menu aktif mengikuti variabel", async ({ page }) => {
       test.skip(gaya === "fun", "fun memakai tinta");
       await open(page, "/data/", gaya);
+      // nini-ignore: uji bahwa gaya mengikuti penggantian variabel warna
       await page.evaluate(() => document.documentElement.style.setProperty("--nw-surface", "#fefefe"));
+      // nini-ignore: uji bahwa gaya mengikuti penggantian variabel warna
       expect(await css(activeMenu(page), ["color"])).toEqual({ color: "rgb(254, 254, 254)" });
     });
   });

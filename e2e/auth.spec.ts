@@ -393,6 +393,7 @@ test("garis kertas mengikuti variabel tinta", async ({ page }) => {
   const panel = page.getByText("Kerja beres,").locator("../..");
   const image = () => panel.evaluate((el) => getComputedStyle(el).backgroundImage);
   const before = await image();
+  // nini-ignore: uji bahwa halaman mengikuti penggantian variabel warna
   await page.evaluate(() => document.documentElement.style.setProperty("--nw-ink", "#ff0000"));
   expect(await image()).not.toBe(before);
 });
