@@ -68,19 +68,6 @@ export function sanitizeNumberTyping(raw: string, caret: number, allowNegative: 
   return { text: keep(raw, true), caret: keep(raw.slice(0, caret), true).length };
 }
 
-/** Posisi kursor di `to` yang berada sesudah jumlah angka (dan koma/minus) yang sama seperti di `from`. */
-export function caretAtSameDigit(from: string, caret: number, to: string): number {
-  const significant = (ch: string) => ch !== ".";
-  let want = 0;
-  for (const ch of from.slice(0, caret)) if (significant(ch)) want++;
-  if (want === 0) return 0;
-  let seen = 0;
-  for (let i = 0; i < to.length; i++) {
-    if (significant(to[i]) && ++seen === want) return i + 1;
-  }
-  return to.length;
-}
-
 /** Balik tanda teks isian: "1500" <-> "-1500"; kosong menjadi "-" supaya angka bisa diketik sesudahnya. */
 export function toggleSign(text: string): string {
   return text.startsWith("-") ? text.slice(1) : `-${text}`;

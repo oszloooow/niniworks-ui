@@ -16,7 +16,8 @@ export interface AppAccount {
   name: string;
   role: string;
   onProfile?(): void;
-  onChangePassword(): void;
+  /** Kosongkan bila aplikasinya tidak memakai password sendiri (mis. masuk lewat Google). */
+  onChangePassword?(): void;
   onLogout(): void;
 }
 

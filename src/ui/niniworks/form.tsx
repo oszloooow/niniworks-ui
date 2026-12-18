@@ -14,7 +14,7 @@ import { flushSync } from "react-dom";
 import { Check, ChevronDown, Search, X } from "lucide-react";
 import { cn } from "./cn";
 import { formatAngka } from "./format";
-import { caretAtSameDigit, parseDecimal, parseMoney, sanitizeNumberTyping, toggleSign } from "./input-rules";
+import { parseDecimal, parseMoney, sanitizeNumberTyping, toggleSign } from "./input-rules";
 
 export const control =
   "block w-full min-h-11 rounded-control border-[1.5px] border-line-strong bg-surface px-4 py-2.5 text-base text-ink placeholder:text-ink-subtle transition-shadow md:text-sm focus:border-accent focus:outline-none focus:ring-4 focus:ring-accent/20 disabled:bg-canvas disabled:text-ink-subtle aria-[invalid=true]:border-danger aria-[invalid=true]:ring-danger/15";
@@ -39,7 +39,16 @@ export function FieldShell({
   className?: string;
   children: ReactNode;
 }) {
-  if (!label && !hint && !error) return <div className={className}>{children}</div>;
+  // Anak selalu di posisi kedua, sama dengan bentuk berlabel di bawah. Kalau posisinya bergeser saat
+  // error pertama muncul, React memasang ulang isian: fokus dan setCustomValidity hilang.
+  if (!label && !hint && !error)
+    return (
+      <div className={className}>
+        {null}
+        {children}
+        {null}
+      </div>
+    );
   return (
     <div className={cn("min-w-0", className)}>
       {label && (
@@ -205,7 +214,8 @@ interface NumberFieldProps extends FieldMeta {
 }
 
 /**
- * Angka polos saat fokus, format id-ID saat blur. Selama fokus, ketikan disimpan
+ * Angka polos saat fokus, format id-ID saat blur. Fokus memilih semua angka, jadi ketikan baru
+ * mengganti nilai lama, bukan menyambungnya; ketukan berikutnya menaruh kursor. Selama fokus, ketikan disimpan
  * apa adanya supaya koma tidak hilang sebelum angka di belakangnya diketik.
  * Nilai negatif dari induk tidak pernah dibalik diam-diam jadi positif saat diedit, walau
  * `allowNegative` mati. Dengan `allowNegative`, tombol ± tampil (papan angka iPhone tanpa minus).
@@ -242,6 +252,10 @@ function NumberField({
   const [draft, setDraft] = useState<string | null>(null);
   const inputRef = useRef<HTMLInputElement>(null);
   const caret = useRef<number | null>(null);
+  /** Ketukan yang sedang memberi fokus: mouseup-nya ditahan supaya pilihan semua tidak batal. */
+  const focusing = useRef(false);
+  /** Seleksi saat jendela ditinggal; isian tetap elemen aktif, jadi dipulihkan saat kembali. */
+  const away = useRef<[number, number] | null>(null);
   // Minus boleh diketik bila diizinkan, atau bila nilainya memang sudah negatif.
   const negative = Boolean(allowNegative) || (value !== null && value < 0);
   const read = (raw: string) => parse(raw, negative);
@@ -285,21 +299,26 @@ function NumberField({
           required={required}
           disabled={disabled}
           value={shown}
+          onPointerDown={(e) => {
+            focusing.current = document.activeElement !== e.currentTarget;
+          }}
+          onMouseUp={(e) => {
+            if (focusing.current) e.preventDefault();
+            focusing.current = false;
+          }}
           onFocus={(e) => {
             const el = e.currentTarget;
-            const before = el.value;
-            // Tab menyeleksi seluruh isian; seleksi itu hilang saat nilainya ditulis ulang.
-            const all = before !== "" && el.selectionStart === 0 && el.selectionEnd === before.length;
-            const at = el.selectionStart ?? before.length;
+            const back = away.current;
+            away.current = null;
             flushSync(() => setFocused(true));
-            if (all) el.select();
-            else if (el.value !== before) {
-              // Klik di tengah "1.250.000": kursor tetap di angka yang sama pada "1250000".
-              const pos = caretAtSameDigit(before, at, el.value);
-              el.setSelectionRange(pos, pos);
-            }
+            if (back) el.setSelectionRange(...back);
+            else el.select();
           }}
-          onBlur={() => {
+          onBlur={(e) => {
+            const el = e.currentTarget;
+            away.current =
+              document.activeElement === el ? [el.selectionStart ?? 0, el.selectionEnd ?? 0] : null;
+            focusing.current = false;
             setFocused(false);
             setDraft(null);
           }}

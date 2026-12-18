@@ -8,6 +8,7 @@ import {
   ChevronRight,
   MoreHorizontal,
   PanelLeft,
+  UserRound,
 } from "lucide-react";
 import { cn } from "./cn";
 import { Breadcrumbs, type Crumb } from "./breadcrumbs";
@@ -39,6 +40,10 @@ export interface NavItem {
 
 const COOKIE_NAME = "nw_sidebar_collapsed";
 
+/** Tombol di bawah rail ikon. */
+const railButton =
+  "h-11 w-full items-center justify-center rounded-control text-ink-subtle hover:bg-soft hover:text-ink";
+
 function readCollapsedCookie(): boolean {
   if (typeof document === "undefined") return false;
   return document.cookie.includes(`${COOKIE_NAME}=1`);
@@ -58,6 +63,7 @@ function linkName(item: NavItem): string | undefined {
  * Kerangka utama Niniworks:
  * - Desktop (>=1024px): sidebar kiri 264px, bisa di-collapse jadi rail 76px (disimpan di cookie).
  * - Tablet (768–1023px): rail ikon 76px, bisa dibuka penuh sementara lewat drawer kiri.
+ *   Di rail (juga saat diciutkan) `userBadge` dibuka lewat tombol "Akun", jadi Keluar selalu terjangkau.
  * - HP (<768px): bottom bar 4 menu utama + tombol "Lainnya" membuka drawer bawah.
  * Topbar: judul halaman di kiri; notifikasi dan menu akun di kanan.
  * Tanpa scroll horizontal di semua ukuran layar.
@@ -172,13 +178,27 @@ export function AppShell({
           collapsed ? "md:w-[76px]" : "md:w-[76px] lg:w-[264px]",
         )}
       >
-        {/* Header Brand */}
-        <div className="flex h-16 items-center justify-between gap-2 border-b-[1.5px] border-line-strong px-3.5">
+        {/* Header Brand. Di rail 76px hanya cukup untuk logo; tombolnya ada di bawah. */}
+        <div
+          className={cn(
+            "flex h-16 items-center justify-center gap-2 border-b-[1.5px] border-line-strong px-3.5",
+            !collapsed && "lg:justify-between",
+          )}
+        >
+          {/* Lebar minimum 44px hanya di rail; saat lebar, nama panjang harus bisa menyusut. */}
           <Link
             href="/"
-            className="flex min-w-0 items-center gap-2.5 overflow-hidden"
+            className={cn(
+              "flex min-h-11 items-center gap-2.5 overflow-hidden",
+              collapsed ? "min-w-11" : "min-w-11 lg:min-w-0",
+            )}
           >
-            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-control bg-accent-soft">
+            <div
+              className={cn(
+                "flex h-9 w-9 shrink-0 items-center justify-center rounded-control bg-accent-soft",
+                collapsed ? "mx-auto" : "max-lg:mx-auto",
+              )}
+            >
               <img
                 src={logoSrc}
                 alt={appName}
@@ -203,36 +223,23 @@ export function AppShell({
           </Link>
 
           {/* Toggle collapse di Desktop */}
-          <button
-            type="button"
-            onClick={toggleCollapse}
-            aria-label={collapsed ? "Perlebar sidebar" : "Ciutkan sidebar"}
-            title={collapsed ? "Perlebar sidebar" : "Ciutkan sidebar"}
-            className="hidden h-11 w-11 shrink-0 items-center justify-center rounded-control text-ink-subtle hover:bg-soft hover:text-ink lg:inline-flex"
-          >
-            {collapsed ? (
-              <ChevronRight className="h-4 w-4" />
-            ) : (
+          {!collapsed && (
+            <button
+              type="button"
+              onClick={toggleCollapse}
+              aria-label="Ciutkan sidebar"
+              title="Ciutkan sidebar"
+              className="hidden h-11 w-11 shrink-0 items-center justify-center rounded-control text-ink-subtle hover:bg-soft hover:text-ink lg:inline-flex"
+            >
               <ChevronLeft className="h-4 w-4" />
-            )}
-          </button>
-
-          {/* Buka panel penuh sementara di Tablet */}
-          <button
-            type="button"
-            onClick={() => setTabletMenuOpen(true)}
-            aria-label="Buka menu lengkap"
-            title="Buka menu lengkap"
-            className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-control text-ink-subtle hover:bg-soft hover:text-ink lg:hidden"
-          >
-            <PanelLeft className="h-4 w-4" />
-          </button>
+            </button>
+          )}
         </div>
 
         {/* Daftar Menu */}
-        <nav className="flex-1 space-y-1 overflow-y-auto p-2.5">
+        <nav className="flex-1 space-y-0.5 overflow-y-auto p-2.5">
           {groups.map((group, index) => (
-            <div key={group.label ?? ""} className="space-y-1">
+            <div key={group.label ?? ""} className="space-y-0.5">
               {/* Rail ikon: garis pemisah menggantikan judul grup. */}
               {index > 0 && (
                 <div
@@ -296,6 +303,40 @@ export function AppShell({
 
         {/* Bawah Sidebar: User + Watermark Niniworks */}
         <div className="border-t-[1.5px] border-line-strong p-2.5">
+          {/* Perlebar sidebar yang diciutkan (Desktop) */}
+          {collapsed && (
+            <button
+              type="button"
+              onClick={toggleCollapse}
+              aria-label="Perlebar sidebar"
+              title="Perlebar sidebar"
+              className={cn(railButton, "hidden lg:flex")}
+            >
+              <ChevronRight className="h-4 w-4" />
+            </button>
+          )}
+          {/* Buka panel penuh sementara di Tablet */}
+          <button
+            type="button"
+            onClick={() => setTabletMenuOpen(true)}
+            aria-label="Buka menu lengkap"
+            title="Buka menu lengkap"
+            className={cn(railButton, "flex lg:hidden")}
+          >
+            <PanelLeft className="h-4 w-4" />
+          </button>
+          {/* Di rail `userBadge` tidak muat; dibuka lewat drawer supaya Keluar tetap terjangkau. */}
+          {userBadge && (
+            <button
+              type="button"
+              onClick={() => setTabletMenuOpen(true)}
+              aria-label="Akun"
+              title="Akun"
+              className={cn(railButton, "flex", !collapsed && "lg:hidden")}
+            >
+              <UserRound className="h-5 w-5" />
+            </button>
+          )}
           {userBadge && (
             <div
               className={cn(

@@ -5,7 +5,6 @@ import {
   parseDecimal,
   parseMoney,
   sanitizeOtp,
-  caretAtSameDigit,
   sanitizeNumberTyping,
   toggleSign,
 } from "../src/ui/niniworks/input-rules";
@@ -104,15 +103,6 @@ describe("isian angka: minus, kursor, tanda", () => {
     expect(sanitizeNumberTyping("-12", 1, true)).toEqual({ text: "-12", caret: 1 });
     // Minus hanya di depan: minus di tengah dibuang.
     expect(sanitizeNumberTyping("12-3", 3, true)).toEqual({ text: "123", caret: 2 });
-  });
-
-  it("kursor tetap di angka yang sama saat format berganti", () => {
-    // "1.250.|000" (sesudah angka ke-4) -> "1250|000"
-    expect(caretAtSameDigit("1.250.000", 6, "1250000")).toBe(4);
-    expect(caretAtSameDigit("1250000", 4, "1.250.000")).toBe(5);
-    expect(caretAtSameDigit("1.234,5", 7, "1234,5")).toBe(6);
-    expect(caretAtSameDigit("-1.000", 1, "-1000")).toBe(1);
-    expect(caretAtSameDigit("", 0, "123")).toBe(0);
   });
 
   it("toggleSign membalik tanda teks isian", () => {

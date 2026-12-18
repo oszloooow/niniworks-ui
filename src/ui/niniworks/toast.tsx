@@ -202,7 +202,9 @@ function ToastLayer({
   // popover="manual" membawa wadah ke top layer, di atas dialog modal.
   useEffect(() => {
     const el = ref.current;
-    if (!el || typeof el.showPopover !== "function") return;
+    // Dialog yang dilepas di render yang sama ikut membawa wadah ini: showPopover pada elemen lepas
+    // melempar InvalidStateError. Wadahnya dipasang lagi begitu toast pindah ke host berikutnya.
+    if (!el?.isConnected || typeof el.showPopover !== "function") return;
     if (!el.matches(":popover-open")) el.showPopover();
   }, []);
 
